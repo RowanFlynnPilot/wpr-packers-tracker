@@ -224,7 +224,7 @@ export let WATCH_VENUES = [
     features: ['Est. 1903', 'Breakfast, lunch & dinner', 'Kitchen open until 10 p.m.'],
     specials: [
       'Breakfast specials — Saturdays 6 a.m. to noon, Sundays 7 a.m. to noon',
-      'Lunch and afternoon specials starting at noon',
+      'Lunch and dinner specials starting at noon',
     ],
   },
 ]
