@@ -302,6 +302,20 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     streaming broadcasters (Netflix, Prime Video…): the pregame hero prints "Streaming on Netflix
     — no national TV channel", which is all the feed supports — local over-the-air simulcasts
     vary by market, so nothing claims "only".
+  - GUESS POOL (Dec 2026, after a reader drew a reserve with a handful of snaps): the answer is
+    a NOTABLE Packer, past or present — never just anyone on the 53. Today's side: the depth
+    chart's first string (`fetchStarters`, core `…/seasons/YYYY/teams/9/depthcharts`, ~21 KB;
+    rank 1 everywhere, top three WRs, kicker + punter) plus the top three on each team leader
+    board (an injured starter drops off the depth chart but stays on the boards; a QB counts only
+    from the top of one). The other side: ~50 retired greats in `src/guessLegends.js`, GENERATED
+    by `scripts/guess-legends.mjs` (the name / Packers number / position list is hand-kept there;
+    rookie year, seasons, height, college and the headshot id come from ESPN's athlete record,
+    hand values for the pre-1990 players ESPN lacks; players ESPN still lists as active are
+    skipped). Finished careers, baked once — the lambeauHistory precedent, not a data cron. The
+    day's hash picks the side (~half each). Everyone on the roster and every great is GUESSABLE.
+    Clues are position, number, ROOKIE year, NFL seasons, height, college — age was dropped, it
+    means nothing for a retired player. No silhouette hint for greats without an ESPN photo.
+    The paragraph below predates this where it says "current roster" and "age".
   - `GuessGame` (tab `guess`, "Guess the Packer"; rules in `src/guess.js`) — the daily game: one
     mystery player from the current roster, eight guesses, six clues a guess (position, number,
     age, seasons, height, college: green right, gold close, an arrow toward the answer), a

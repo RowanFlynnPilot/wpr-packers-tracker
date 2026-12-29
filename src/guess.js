@@ -1,8 +1,9 @@
-// "Guess the Packer" — the daily game's rules, pure and storage-light. One mystery player a day
-// from the current roster; each guess is answered clue by clue (position, number, age,
-// experience, height, college). No backend: the day's player is derived from the date and the
-// roster, so every reader gets the same one, and a reader's own game lives in localStorage.
+// "Guess the Packer" — the daily game's rules, pure and storage-light. One mystery Packer a day,
+// past or present; each guess is answered clue by clue (position, number, rookie year, seasons,
+// height, college). No backend: the day's player is derived from the date and the pool, so
+// every reader gets the same one, and a reader's own game lives in localStorage.
 import { SEASON } from './config.js'
+import { LEGENDS } from './guessLegends.js'
 
 export const MAX_GUESSES = 8
 const TZ = 'America/Chicago' // the day turns over at midnight in Green Bay
@@ -19,31 +20,50 @@ export function msToNextDay(now = new Date()) {
 
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0 }
 
-// Who can be the answer: anyone on the roster with a full set of clues, practice squad aside
-// (a mystery player should be someone a fan has at least seen on the field or the injury report).
-export const answerPool = (roster) => roster
-  .filter((p) => p.status !== 'Practice Squad' && p.jersey && p.pos && p.age && p.heightIn && p.college && p.exp != null)
-  .sort((a, b) => a.id - b.id)
+// Everyone a reader can GUESS: the whole current roster plus the retired greats (guessLegends.js,
+// baked by scripts/guess-legends.mjs). A current player's rookie year is worked out from his
+// seasons of experience, so both kinds carry the same six clues.
+export function players(roster) {
+  const current = roster
+    .filter((p) => p.jersey && p.pos && p.heightIn && p.college && p.exp != null)
+    .map((p) => ({ ...p, debut: SEASON - Math.max(p.exp, 1) + 1 }))
+  const taken = new Set(current.map((p) => p.id))
+  const list = [...current, ...LEGENDS.filter((p) => !taken.has(p.id)).map((p) => ({ ...p, legend: true }))]
+  const byId = {}
+  list.forEach((p) => { byId[p.id] = p })
+  return { list, byId }
+}
 
-// The day's player. Each day takes the pool member with the lowest hash of (day, player) that
-// hasn't come up in the previous SPACING days — walked forward from the season's first day, so
-// the sequence is the same for everyone. A roster move can reshuffle it (the walk re-runs on the
-// new pool); a reader's game in progress is pinned to the player it started with (the store).
-export function answerFor(pool, key) {
-  if (!pool.length) return null
+// Who can be the ANSWER: a player a fan knows. Today's side of it is the first string and the
+// stat leaders (`notable`, a Set of ids from the depth chart and the leader boards) — it used to
+// be anyone on the 53, and served up a reserve with a handful of snaps. The other side is the
+// retired greats. Two pools, because the day picks between them (answerFor).
+export const answerPools = (list, notable) => ({
+  current: list.filter((p) => !p.legend && notable.has(p.id) && p.status !== 'Practice Squad').sort((a, b) => a.id - b.id),
+  legends: list.filter((p) => p.legend).sort((a, b) => a.id - b.id),
+})
+
+// The day's player. The day's own hash says which side it comes from — a current player or a
+// great, about half each — and the day takes that pool's member with the lowest hash of
+// (day, player) that hasn't come up in the previous SPACING days. Walked forward from 120 days
+// back, so the sequence is the same for everyone. A roster move can reshuffle it (the walk
+// re-runs on the new pool); a reader's game in progress is pinned to its player (the store).
+export function answerFor(pools, key) {
+  if (!pools.current.length || !pools.legends.length) return null
   const today = dayNumber(key)
-  const spacing = Math.min(SPACING, Math.floor(pool.length / 2))
   const recent = []
   let pick = null
-  for (let n = Math.max(0, today - 120); n <= today; n++) {
+  for (let n = today - 120; n <= today; n++) {
+    const pool = hash(`${SEASON}:${n}`) % 2 ? pools.legends : pools.current
+    const spacing = Math.min(SPACING, Math.floor(pool.length / 2))
+    const barred = recent.slice(-spacing)
     let best = Infinity
     for (const p of pool) {
-      if (recent.includes(p.id)) continue
+      if (barred.includes(p.id)) continue
       const h = hash(`${SEASON}:${n}:${p.id}`)
       if (h < best) { best = h; pick = p }
     }
     recent.push(pick.id)
-    if (recent.length > spacing) recent.shift()
   }
   return pick
 }
@@ -60,8 +80,8 @@ export function clues(guess, answer) {
   return [
     { label: 'Pos', value: guess.pos, state: guess.pos === answer.pos ? 'hit' : guess.group === answer.group ? 'near' : 'miss', dir: null },
     num('No.', Number(guess.jersey), Number(answer.jersey), 5),
-    num('Age', guess.age, answer.age, 2),
-    num('Exp', guess.exp, answer.exp, 2, (y) => (y === 0 ? 'R' : String(y))),
+    num('Rookie', guess.debut, answer.debut, 3),
+    num('Yrs', Math.max(guess.exp, 1), Math.max(answer.exp, 1), 2),
     num('Ht', guess.heightIn, answer.heightIn, 2, feet),
     { label: 'College', value: guess.college, state: guess.college === answer.college ? 'hit' : 'miss', dir: null },
   ]

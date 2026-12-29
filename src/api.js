@@ -568,6 +568,28 @@ export function fetchAthlete(athleteId) {
   })
 }
 
+// The depth chart's first string → a Set of athlete ids: rank 1 at every offensive and defensive
+// spot (the top three receivers — ESPN lists them as one position), plus the kicker and punter.
+// The guessing game's measure of "a player a fan knows", with the stat leaders. ~21 KB.
+export function fetchStarters() {
+  return cached('starters', 600000, async () => {
+    const data = await getJSON(`${CORE}/seasons/${SEASON}/teams/${TEAM_ID}/depthcharts`)
+    const ids = new Set()
+    ;(data.items || []).forEach((chart) => {
+      const special = /special/i.test(chart.name || '')
+      Object.entries(chart.positions || {}).forEach(([key, spot]) => {
+        if (special && key !== 'pk' && key !== 'p') return
+        ;(spot.athletes || []).forEach((a) => {
+          const id = athleteIdFromRef(a.athlete?.$ref)
+          if (id && a.rank <= (key === 'wr' ? 3 : 1)) ids.add(id)
+        })
+      })
+    })
+    if (!ids.size) throw new Error('depth chart: no starters')
+    return ids
+  })
+}
+
 // Team statistical leaders for the stats season → { category: [{ id, value, display }] }.
 // Names/headshots resolve through the roster; leaders who've since left the club resolve
 // through one small athlete read each (pooled, tolerated).
