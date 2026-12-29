@@ -214,7 +214,7 @@ export let WATCH_VENUES = [
   // (no cache serves the old one). Address, phone and hours from sunrisebar52.com.
   {
     name: 'Sunrise Bar & Grill',
-    tagline: 'Game-day specials every Saturday and Sunday — breakfast in the morning, lunch and afternoon from noon',
+    tagline: 'Game-day specials every Saturday and Sunday — breakfast menu served until noon, lunch and dinner menu after noon',
     images: [`${import.meta.env.BASE_URL}sunrise-flyer-2026-11.webp`],
     // The square logo (cropped from their flyer) — the newsletter digest image's partner strip.
     logo: `${import.meta.env.BASE_URL}sunrise-logo.jpg`,

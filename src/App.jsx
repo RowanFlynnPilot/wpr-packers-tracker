@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, Suspense } from 'react'
 import { theme } from './theme.js'
-import { SPONSOR_DISCLAIMER, SEASON, SPONSOR_INQUIRY, WPR_BADGE, PICKEM_TAB, DIVISION_NAME } from './config.js'
+import { SPONSOR_DISCLAIMER, TEAM_ID, SEASON, SPONSOR_INQUIRY, WPR_BADGE, PICKEM_TAB, DIVISION_NAME } from './config.js'
 import { fetchStandingsBundle, fetchDivisionSchedules, fetchSeasonGames } from './api.js'
-import { lastFinalGame } from './games.js'
+import { lastFinalGame, seasonOver } from './games.js'
 import { initAnalytics, track } from './analytics.js'
 import { setupAutoResize } from './autosize.js'
 import { useInquiry } from './useInquiry.js'
@@ -12,6 +12,7 @@ import TabBar from './components/TabBar.jsx'
 import BookmarkButton from './components/BookmarkButton.jsx'
 import PackersBanner from './components/PackersBanner.jsx'
 import GameHero from './components/GameHero.jsx'
+import SeasonReview from './components/SeasonReview.jsx'
 import Storylines from './components/Storylines.jsx'
 import Matchup from './components/Matchup.jsx'
 import Section from './components/Section.jsx'
@@ -68,6 +69,7 @@ const visibleTabs = () => {
 //   week      — between games: where things stand; the next matchup trails
 //   gameday   — kickoff inside 48 hours: the matchup and this week's injuries move up
 //   live      — a Packers game is on: the door to the playoff race right under the venues
+//   done      — nothing left to play: the season in review until the next schedule arrives
 // The hero, the lede and the sold game-day venues hold the top three spots in every phase, so
 // a sponsor's placement never slides around under it. `door` is the row through to the Playoff
 // race tab, `game` the row through to the daily game.
@@ -76,12 +78,15 @@ const SEASON_ORDER = {
   week: ['hero', 'story', 'watch', 'game', 'standings', 'door', 'matchup'],
   gameday: ['hero', 'story', 'watch', 'matchup', 'injuries', 'standings', 'door', 'game'],
   live: ['hero', 'story', 'watch', 'door', 'standings', 'matchup', 'game'],
+  // The season is over (seasonOver in games.js): the year in review stands where the game was.
+  done: ['review', 'story', 'watch', 'standings', 'door', 'game'],
 }
 const GAMEDAY_MS = 48 * 3600 * 1000
 
 function seasonPhase(bundle, games) {
   if (!bundle || bundle.season !== SEASON || !games) return 'offseason'
   if (games.some((g) => g.state === 'in')) return 'live'
+  if (seasonOver(games, bundle.league.find((r) => r.id === TEAM_ID))) return 'done'
   const next = games.find((g) => g.state === 'pre' && g.seasonType !== 1)
   return next && new Date(next.date) - Date.now() < GAMEDAY_MS ? 'gameday' : 'week'
 }
@@ -180,6 +185,7 @@ export default function App() {
   // remounting (the hero keeps its live state across the flip to "live").
   const seasonBlocks = {
     hero: <GameHero key="hero" />,
+    review: <SeasonReview key="review" bundle={bundle} games={teamGames} onOpen={changeTab} />,
     story: <Storylines key="story" />,
     // Sold game-day venues ride on the default tab too, after the lede so the game card and its
     // story stay together; the full guide is on Schedule.

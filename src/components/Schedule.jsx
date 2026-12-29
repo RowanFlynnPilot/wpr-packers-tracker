@@ -98,7 +98,9 @@ export default function Schedule() {
       >
         <span style={{ fontFamily: theme.sans, fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: live ? theme.goldText : theme.muted, width: 74, flexShrink: 0 }}>
           {label}
-          <span style={{ display: 'block', fontWeight: 400, marginTop: 2 }}>{fmtDay(g.date)}</span>
+          {/* A game the league hasn't timed (Week 18) hasn't been dated either — ESPN's note
+              says "1/9 or 1/10" while the feed carries one placeholder day. */}
+          <span style={{ display: 'block', fontWeight: 400, marginTop: 2 }}>{g.timeValid || g.state !== 'pre' ? fmtDay(g.date) : 'Date TBD'}</span>
           {g.id === nextId && (
             <span style={{ display: 'inline-block', background: theme.gold, color: theme.green, borderRadius: 8, padding: '1px 7px', fontSize: 10, letterSpacing: '0.1em', marginTop: 3 }}>Next</span>
           )}

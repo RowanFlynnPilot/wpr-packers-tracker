@@ -125,6 +125,7 @@ export default function Pulse({ bundle, lastGame, opener, error }) {
 
   // Pace vs the franchise-best season — Wisconsin-pride bait when the club is rolling.
   const pace = offseason ? null : paceWins(me)
+  const finished = me.wins + me.losses + me.ties >= GAMES_IN_SEASON // nothing left to project
   const best = FRANCHISE_BEST
 
   return (
@@ -181,7 +182,7 @@ export default function Pulse({ bundle, lastGame, opener, error }) {
         return (
           <div style={{ marginTop: 18, maxWidth: 620 }}>
             <div style={{ fontFamily: theme.sans, fontSize: 10.5, letterSpacing: '0.08em', textTransform: 'uppercase', color: theme.muted, marginBottom: 7 }}>
-              Win pace vs franchise best
+              {finished ? 'Wins vs franchise best' : 'Win pace vs franchise best'}
             </div>
             <div style={{ position: 'relative', height: 10, borderRadius: 5, background: theme.rule, overflow: 'hidden' }}>
               {/* Scaled, not widened: animating width relayouts the bar on every frame. */}
@@ -189,7 +190,7 @@ export default function Pulse({ bundle, lastGame, opener, error }) {
               <div style={{ position: 'absolute', left: pct(best.wins), top: -4, width: 2, height: 18, background: theme.ink }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: theme.sans, fontSize: 11.5, marginTop: 5 }}>
-              <span style={{ color: winning ? theme.green : theme.muted, fontWeight: winning ? 700 : 400 }}>On pace for {pace} wins{chasing ? ' — franchise-record territory' : ''}</span>
+              <span style={{ color: winning ? theme.green : theme.muted, fontWeight: winning ? 700 : 400 }}>{finished ? 'Finished with' : 'On pace for'} {pace} wins{chasing ? ' — franchise-record territory' : ''}</span>
               <span style={{ color: theme.muted }}>Best: {best.wins} ({best.year})</span>
             </div>
           </div>

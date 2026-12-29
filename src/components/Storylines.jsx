@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { theme } from '../theme.js'
 import { TEAM_ID, SEASON, DIVISION, DIVISION_NAME, TEAM_NAMES, CAMP_OPEN } from '../config.js'
 import { fetchStandingsBundle, fetchSeasonGames, fetchTeamSchedule, fetchGameSummary } from '../api.js'
-import { gamesBack, teamGameLeaders, scheduleNotes } from '../games.js'
+import { gamesBack, teamGameLeaders, scheduleNotes, seasonOver } from '../games.js'
 import Section from './Section.jsx'
 
 // "The storylines" — a short editorial lede written by the data itself: deterministic template
@@ -59,7 +59,8 @@ function daysUntil(iso) {
 // "tonight at 7:15 PM" / "today at noon" / "tomorrow at 3:25 PM", else the weekday — and the
 // date too once it's more than six days out, when a bare "Sunday" could mean either one.
 function kickoffPhrase(g) {
-  if (!g.timeValid) return `${fmtDate(g.date)}, kickoff TBD`
+  // An untimed game's date is a placeholder too (Week 18 is "Jan. 9 or 10" until the league says).
+  if (!g.timeValid) return 'date and time to be announced'
   const d = daysUntil(g.date)
   if (d === 0) return <><strong>{new Date(g.date).getHours() >= 17 ? 'tonight' : 'today'}</strong> at {fmtTime(g.date)}</>
   if (d === 1) return <><strong>tomorrow</strong> at {fmtTime(g.date)}</>
@@ -82,6 +83,7 @@ function campDayToday() {
 export default function Storylines() {
   const [lines, setLines] = useState(null)
   const [offseason, setOffseason] = useState(false)
+  const [over, setOver] = useState(false) // the season is finished: the lede goes past tense
 
   // Re-written every two minutes while the page is visible, like the rest of the live page — a
   // reader who opens the tab before kickoff and keeps it open through the final should see the
@@ -181,8 +183,11 @@ export default function Storylines() {
           const gb = rank === 1
             ? (bundle.standings[1] ? gamesBack({ w: me.wins, l: me.losses, t: me.ties }, { w: bundle.standings[1].wins, l: bundle.standings[1].losses, t: bundle.standings[1].ties }) : 0)
             : gamesBack({ w: leader.wins, l: leader.losses, t: leader.ties }, { w: me.wins, l: me.losses, t: me.ties })
-          const note = scheduleNotes(regGames)[0]
-          out.push(<>That leaves them <strong>{rec(me)}</strong>, {rank === 1 ? `on top of the ${DIVISION_NAME}${gb > 0 ? ` by ${gb}` : ''}` : `${ord(rank)} in the ${DIVISION_NAME}, ${gb} back`}{note ? ` — ${note.charAt(0).toLowerCase()}${note.slice(1)}` : ''}.</>)
+          // A finished season is told in the past tense, without the "three straight at home
+          // coming up" note that belongs to a season still going.
+          const done = seasonOver(games, me)
+          const note = done ? null : scheduleNotes(regGames)[0]
+          out.push(<>{done ? 'They finished' : 'That leaves them'} <strong>{rec(me)}</strong>, {rank === 1 ? `on top of the ${DIVISION_NAME}${gb > 0 ? ` by ${gb}` : ''}` : `${ord(rank)} in the ${DIVISION_NAME}, ${gb} back`}{note ? ` — ${note.charAt(0).toLowerCase()}${note.slice(1)}` : ''}.</>)
         }
         // While a game is being played, "Next:" would point PAST it at the following week —
         // the hero above is the story then, so the line sits out (same rule as the offseason
@@ -196,7 +201,7 @@ export default function Storylines() {
         }
       }
 
-      if (alive && out.length) { setLines(out); setOffseason(off) }
+      if (alive && out.length) { setLines(out); setOffseason(off); setOver(!off && seasonOver(games, me)) }
     }
     const refresh = () => { run().catch(() => {}) }
     refresh()
@@ -207,7 +212,7 @@ export default function Storylines() {
   if (!lines) return null
 
   return (
-    <Section kicker="The storylines" title={offseason ? 'Where the story picks up' : 'This week in Packerland'}>
+    <Section kicker="The storylines" title={offseason ? 'Where the story picks up' : over ? 'How the season ended' : 'This week in Packerland'}>
       <div style={{ border: `1px solid ${theme.rule}`, borderTop: `3px solid ${theme.gold}`, borderRadius: 8, background: theme.wash, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {lines.map((l, i) => (
           <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>

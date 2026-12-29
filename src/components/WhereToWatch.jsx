@@ -130,7 +130,8 @@ const WEEK_MS = 7 * 24 * 3600 * 1000
 function heading(games) {
   if (games.some((g) => g.state === 'in')) return 'Catch today’s game'
   const next = games.find((g) => g.state === 'pre')
-  if (!next || new Date(next.date) - Date.now() >= WEEK_MS) return 'Catch the next game'
+  if (!next) return 'Where Wausau watches' // season over: nothing on the schedule to catch
+  if (new Date(next.date) - Date.now() >= WEEK_MS) return 'Catch the next game'
   const d = new Date(next.date)
   return d.toDateString() === new Date().toDateString()
     ? 'Catch today’s game'

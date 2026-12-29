@@ -120,7 +120,14 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
   prints the dials' own odds + the seed). The Season tab REORDERS BY PHASE (`SEASON_ORDER` +
   `seasonPhase` in App.jsx, keyed blocks so nothing remounts): `offseason`, `week`, `gameday`
   (kickoff < 48h: matchup + `InjuryReport weekOnly` move up), `live` (the race door right
-  under the venues). Hero, lede and the sold venues keep the top three spots in EVERY phase —
+  under the venues), and `done` — the season is OVER (`seasonOver()` in games.js: every real
+  game final and the Packers not a playoff team waiting on the bracket): `SeasonReview` stands
+  where the hero was (final record, finish, a win/loss square per game, biggest win and heaviest
+  loss, doors to the leaders, film room and schedule, the title sponsor's credit), the lede is
+  headed "How the season ended" in the past tense, the venue heading drops "the next game" for
+  "Where Wausau watches", and the Pulse bar says "Finished with N wins". Without it the page sat
+  frozen on the day after the finale until May (found Dec 2026 by simulating January).
+  Hero (or the review), lede and the sold venues keep the top three spots in EVERY phase —
   a sponsor's placement doesn't slide around. Don't flatten this back into one fixed order.
   Playoff race (id `race`, split out of Season in Nov 2026 — one tab had grown to ~10 phone
   screens; now ~5 and ~6): playoff picture + playoff odds + rooting guide + pick your path +
@@ -179,8 +186,15 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
   - `BookmarkButton` — stickiness nudge pinned in the top bar (⌘/Ctrl+D + copy-link).
   - `Pulse`, `Standings` — consume the shared standings bundle fetched once in `App`.
   - `Race` — games back of the division lead, week by week, from the four division teams'
-    schedules; direct end-of-line labels (logo + GB) instead of a legend, a hover readout, and
-    an aria-label that states the standings in words. PLAIN SVG, bundled with the page: it was
+    schedules (`raceByWeek` rows also carry each team's record through the week, `rec`, and its
+    result that week, `res`). Redrawn Nov 2026 ("a bit bland"): every line at full color with a
+    dot per week; teams level with each other FAN a few pixels apart so a three-way tie shows
+    three lines (the Packers keep the true spot); a soft green band fills the ground between
+    the Packers and first place; their own dots are filled green/red/gold for win/loss/tie and
+    open on a bye; their low point is labeled; end labels read as a standings table (logo +
+    club + record, plus games back for the Packers; record only on a phone); and the sentence
+    above the chart is written from the rows (`headline()`). A hover readout and an aria-label
+    state the standings in words. PLAIN SVG, bundled with the page: it was
     a recharts LineChart, and recharts (105 KB gz) was half the JavaScript the default Season
     tab shipped for one four-line chart. Recharts now loads only in the Film room (`GameFlow`,
     lazy). Don't add a recharts import anywhere the Season tab renders. Line colors are
@@ -426,7 +440,9 @@ mode simply wait. This is one deterministic source per phase — NOT a fallback 
   at and returns ESPN's image-combiner copy (`/combiner/i?img=…&w=96|180|280&h=…`, ~8/26/60 KB)
   whose height covers that size at 2×. Every call site passes its size (verified Sep 2026).
 - `timeValid: false` on an event = kickoff not set yet (late-season flex) → render "TBD",
-  never a fake midnight time.
+  never a fake midnight time. The DATE is a placeholder too (Week 18 carries one day while ESPN's
+  note says "Flex Game: 1/9 or 1/10"), so untimed games print "Date TBD", not a weekday. That
+  note is also why the hero takes `game.note` as its label only in the postseason.
 - LIVE-GAME quirks (verified during GB–ATL, Sep 24 2026 — invisible outside a game window):
   the SCHEDULE feed carries no `score` field at all for a game in progress and its clock runs
   ~45s behind, so `fetchSeasonGames` overlays the in-progress game's live fields from the

@@ -34,6 +34,16 @@ const live = { match: SCHEDULE, fn: (d) => {
   if (ev) ev.competitions[0].status.type = { ...ev.competitions[0].status.type, state: 'in', completed: false, shortDetail: '8:12 - 4th' }
   return d
 } }
+// Every game on the schedule final — with the Packers eliminated, that is the season-over page.
+const allFinal = { match: SCHEDULE, fn: (d) => {
+  for (const e of d.events || []) {
+    const c = e.competitions?.[0]
+    if (!c || c.status?.type?.state === 'post') continue
+    c.status.type = { ...c.status.type, state: 'post', completed: true, shortDetail: 'Final' }
+    c.competitors.forEach((t, i) => { t.score = { value: i ? 17 : 24, displayValue: String(i ? 17 : 24) } })
+  }
+  return d
+} }
 const clinch = (mark) => ({ match: STANDINGS, fn: (d) => {
   for (const c of d.children || []) for (const dv of c.children || []) for (const e of dv.standings?.entries || []) {
     if (e.team?.abbreviation !== 'GB') continue
@@ -83,6 +93,10 @@ async function visits() {
     { name: 'clinched spot: race', url: tab('race'), view: PHONE, expect: '[role=tabpanel]', mocks: [clinch('y')] },
     { name: 'clinched division: race', url: tab('race'), view: PHONE, expect: '[role=tabpanel]', mocks: [clinch('z')] },
     { name: 'eliminated: race', url: tab('race'), view: PHONE, expect: '[role=tabpanel]', mocks: [clinch('e')] },
+    { name: 'season over: season', url: '', view: PHONE, expect: '[data-phase=done]', mocks: [allFinal, clinch('e')] },
+    { name: 'season over: schedule', url: tab('schedule'), view: PHONE, expect: '[role=tabpanel]', mocks: [allFinal, clinch('e')] },
+    { name: 'season over: digest', url: 'mini-digest.html?image=1', view: { width: 480, height: 1100 }, expect: '#root > *', mocks: [allFinal, clinch('e')] },
+    { name: 'season over: tv', url: 'tv.html', view: TV, expect: '#root > *', mocks: [allFinal, clinch('e')], fixed: true },
   ]
 }
 

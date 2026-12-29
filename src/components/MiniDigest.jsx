@@ -236,7 +236,7 @@ export default function MiniDigest() {
   if (next) {
     nextBlock = (
       <div style={last ? section : { padding: '11px 14px' }}>
-        {heading(`Next up · ${wk(next) ? `${wk(next)} · ` : ''}${fmtDay(next.date)}${next.timeValid ? ` · ${fmtTime(next.date)}` : ''}`)}
+        {heading(`Next up · ${wk(next) ? `${wk(next)} · ` : ''}${next.timeValid ? `${fmtDay(next.date)} · ${fmtTime(next.date)}` : 'date TBD'}`)}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: theme.serif, fontSize: f(14), color: theme.ink }}>
           <TeamLogo id={TEAM_ID} size={sz(20)} />
           <span style={{ fontWeight: 700, color: theme.green }}>Packers</span>

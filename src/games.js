@@ -16,6 +16,19 @@ export function finals(games) {
   return (games || []).filter((g) => g.state === 'post' && g.meScore != null && g.oppScore != null)
 }
 
+// Is the Packers' season finished — nothing left to play? True once every real game on the
+// schedule is final AND they aren't a playoff team waiting for the bracket to post: a last game
+// in the postseason ended the run (or won it all); a last game in the regular season ends the
+// year unless ESPN's clinch mark says they're in. `row` is their standings row. The page has a
+// mode for this (App.jsx phase `done`): without one it sat frozen on the day after the finale —
+// "this week", "the next kickoff" — until the next schedule came out in May.
+export function seasonOver(games, row) {
+  const real = (games || []).filter((g) => g.seasonType !== 1)
+  if (!real.length || real.some((g) => g.state !== 'post')) return false
+  if (real[real.length - 1].seasonType === 3) return true
+  return !['x', 'y', 'z', '*'].includes(row?.clincher)
+}
+
 // The Packers' most recent completed game, for the pulse recap line.
 export function lastFinalGame(schedules) {
   const mine = schedules?.find((s) => s.id === TEAM_ID)
@@ -53,8 +66,14 @@ export function raceByWeek(schedules) {
       const pb = (effW(b)) / ((b.w + b.l + b.t) || 1)
       return pb > pa ? b : a
     })
-    const row = { week: `Wk ${wk}` }
-    recs.forEach((r) => { row[r.id] = gamesBack(leader, r) })
+    // `rec` = each team's record through the week; `res` = what it did THAT week ('W'|'L'|'T',
+    // or null on a bye) — the chart marks the Packers' results on their line.
+    const row = { week: `Wk ${wk}`, n: wk, rec: {}, res: {} }
+    recs.forEach((r) => { row[r.id] = gamesBack(leader, r); row.rec[r.id] = { w: r.w, l: r.l, t: r.t } })
+    schedules.forEach((sch) => {
+      const g = finals(sch.games).find((x) => (x.week || 0) === wk)
+      row.res[sch.id] = g ? (g.tied ? 'T' : g.won ? 'W' : 'L') : null
+    })
     rows.push(row)
   }
   return rows

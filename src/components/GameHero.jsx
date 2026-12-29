@@ -328,11 +328,13 @@ export default function GameHero() {
   const won = final && game.won
 
   const kicker = live ? 'Live' : final ? 'Final' : isToday ? "Today's game" : game.seasonType === 1 ? 'Preseason' : game.seasonType === 3 ? 'Playoffs' : 'Next game'
-  const weekLabel = game.note || (game.week ? `${game.seasonType === 1 ? 'Preseason week' : 'Week'} ${game.week}` : null)
+  // The feed's note names a playoff round ("NFC Divisional Round") — but in the regular season
+  // it can be "Flex Game: 1/9 or 1/10", which is not a week label.
+  const weekLabel = (game.seasonType === 3 && game.note) || (game.week ? `${game.seasonType === 1 ? 'Preseason week' : 'Week'} ${game.week}` : null)
   const when = !live && !final
     ? game.timeValid
       ? new Date(game.date).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-      : `${new Date(game.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} · kickoff TBD`
+      : 'Date and time to be announced'
     : null
   const venueLine = !live && !final ? [game.venue, game.tv && `${game.tv}`].filter(Boolean).join(' · ') : null
 
