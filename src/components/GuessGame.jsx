@@ -3,6 +3,7 @@ import { theme } from '../theme.js'
 import { SPONSORS, WPR_EMBED_URL, headshot } from '../config.js'
 import { fetchRoster, fetchStarters, fetchTeamLeaders } from '../api.js'
 import { MAX_GUESSES, dayKey, msToNextDay, players, answerPools, answerFor, clues, loadStore, saveStore, todayGame, applyGuess, shareText } from '../guess.js'
+import { LEGENDS } from '../guessLegends.js'
 import { track } from '../analytics.js'
 import { useIsNarrow } from '../useIsNarrow.js'
 import Section from './Section.jsx'
@@ -51,7 +52,7 @@ export default function GuessGame() {
     let alive = true
     Promise.all([fetchRoster(), fetchStarters(), fetchTeamLeaders()]).then(([roster, starters, leaders]) => {
       if (!alive) return
-      const { list, byId } = players(roster.list)
+      const { list, byId } = players(roster.list, LEGENDS)
       // Notable today: the first string, plus the top three on each of the team's leader boards
       // (a starter on injured reserve is off the depth chart but still on the boards).
       const notable = new Set(starters)

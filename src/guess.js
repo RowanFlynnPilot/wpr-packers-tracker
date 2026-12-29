@@ -3,7 +3,6 @@
 // height, college). No backend: the day's player is derived from the date and the pool, so
 // every reader gets the same one, and a reader's own game lives in localStorage.
 import { SEASON } from './config.js'
-import { LEGENDS } from './guessLegends.js'
 
 export const MAX_GUESSES = 8
 const TZ = 'America/Chicago' // the day turns over at midnight in Green Bay
@@ -23,12 +22,14 @@ const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++)
 // Everyone a reader can GUESS: the whole current roster plus the retired greats (guessLegends.js,
 // baked by scripts/guess-legends.mjs). A current player's rookie year is worked out from his
 // seasons of experience, so both kinds carry the same six clues.
-export function players(roster) {
+// `legends` is passed in, not imported here: the Season tab's promo row imports this file, and
+// the list must stay in the game's own chunk.
+export function players(roster, legends) {
   const current = roster
     .filter((p) => p.jersey && p.pos && p.heightIn && p.college && p.exp != null)
     .map((p) => ({ ...p, debut: SEASON - Math.max(p.exp, 1) + 1 }))
   const taken = new Set(current.map((p) => p.id))
-  const list = [...current, ...LEGENDS.filter((p) => !taken.has(p.id)).map((p) => ({ ...p, legend: true }))]
+  const list = [...current, ...legends.filter((p) => !taken.has(p.id)).map((p) => ({ ...p, legend: true }))]
   const byId = {}
   list.forEach((p) => { byId[p.id] = p })
   return { list, byId }
