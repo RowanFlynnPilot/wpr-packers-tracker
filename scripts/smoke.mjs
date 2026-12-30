@@ -44,6 +44,24 @@ const allFinal = { match: SCHEDULE, fn: (d) => {
   }
   return d
 } }
+// The postseason with teams in it: the feed's "TBD v TBD" placeholders filled with real clubs,
+// the first game of each round final and the second in progress — the bracket's three states.
+const PLAYOFFS = /scoreboard\?seasontype=3&week=\d/
+const TEAMS = [[9, 'GB', 'Packers'], [3, 'CHI', 'Bears'], [8, 'DET', 'Lions'], [16, 'MIN', 'Vikings'], [25, 'SF', '49ers'], [29, 'CAR', 'Panthers'], [26, 'SEA', 'Seahawks'], [19, 'NYG', 'Giants'], [2, 'BUF', 'Bills'], [12, 'KC', 'Chiefs'], [33, 'BAL', 'Ravens'], [34, 'HOU', 'Texans']]
+const bracket = { match: PLAYOFFS, fn: (d) => {
+  ;(d.events || []).forEach((e, i) => {
+    const c = e.competitions?.[0]
+    if (!c) return
+    c.competitors.forEach((t, k) => {
+      const [id, abbreviation, name] = TEAMS[(i * 2 + k) % TEAMS.length]
+      t.team = { ...t.team, id: String(id), abbreviation, shortDisplayName: name, displayName: name }
+      if (i < 2) { t.score = String(k ? 20 : 27); if (i === 0) t.winner = k === 0 }
+    })
+    if (i === 0) c.status.type = { ...c.status.type, state: 'post', completed: true, shortDetail: 'Final' }
+    if (i === 1) c.status.type = { ...c.status.type, state: 'in', completed: false, shortDetail: '8:12 - 4th' }
+  })
+  return d
+} }
 const clinch = (mark) => ({ match: STANDINGS, fn: (d) => {
   for (const c of d.children || []) for (const dv of c.children || []) for (const e of dv.standings?.entries || []) {
     if (e.team?.abbreviation !== 'GB') continue
@@ -93,6 +111,7 @@ async function visits() {
     { name: 'clinched spot: race', url: tab('race'), view: PHONE, expect: '[role=tabpanel]', mocks: [clinch('y')] },
     { name: 'clinched division: race', url: tab('race'), view: PHONE, expect: '[role=tabpanel]', mocks: [clinch('z')] },
     { name: 'eliminated: race', url: tab('race'), view: PHONE, expect: '[role=tabpanel]', mocks: [clinch('e')] },
+    { name: 'playoffs: race', url: tab('race'), view: PHONE, expect: '[role=tablist][aria-label="Playoff round"]', mocks: [bracket] },
     { name: 'season over: season', url: '', view: PHONE, expect: '[data-phase=done]', mocks: [allFinal, clinch('e')] },
     { name: 'season over: schedule', url: tab('schedule'), view: PHONE, expect: '[role=tabpanel]', mocks: [allFinal, clinch('e')] },
     { name: 'season over: digest', url: 'mini-digest.html?image=1', view: { width: 480, height: 1100 }, expect: '#root > *', mocks: [allFinal, clinch('e')] },

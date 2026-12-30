@@ -38,7 +38,8 @@ function roundRect(ctx, x, y, w, h, r) {
 // `chips` (optional): short labels set in a wrapped row of outlined pills between the headline
 // and the figures — the pick'em's card, sixteen abbreviations at a glance. { text, accent? };
 // an accented chip outlines in gold (the Packers pick). With chips the headline is one line.
-async function draw({ kicker, headline, stats, footnote, chips }) {
+// `dense` packs up to 22 one-letter chips into a single row — a season's W and L, game by game.
+async function draw({ kicker, headline, stats, footnote, chips, dense }) {
   await document.fonts.ready
   await Promise.all([
     document.fonts.load('600 68px Fraunces'),
@@ -80,10 +81,10 @@ async function draw({ kicker, headline, stats, footnote, chips }) {
   // Pick chips — wrapped pills, two rows at most for a full sixteen-game slate.
   if (chips?.length) {
     ctx.font = '700 24px "Public Sans", sans-serif'
-    const padX = 18, h = 44, gap = 12
+    const padX = dense ? 8 : 18, h = 44, gap = dense ? 8 : 12
     let x = 70
     y += 42
-    chips.slice(0, 16).forEach((c) => {
+    chips.slice(0, dense ? 22 : 16).forEach((c) => {
       const w = Math.ceil(ctx.measureText(c.text).width) + padX * 2
       if (x + w > W - 70) { x = 70; y += h + gap }
       ctx.strokeStyle = c.accent ? theme.gold : 'rgba(255,255,255,0.45)'
@@ -174,9 +175,9 @@ async function handOff(canvas, card) {
   }
 }
 
-export async function shareStatCard({ card, kicker, headline, stats, footnote, chips }) {
+export async function shareStatCard({ card, kicker, headline, stats, footnote, chips, dense }) {
   try {
-    return await handOff(await draw({ kicker, headline, stats, footnote, chips }), card)
+    return await handOff(await draw({ kicker, headline, stats, footnote, chips, dense }), card)
   } catch {
     return false
   }

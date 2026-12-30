@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { theme } from '../theme.js'
+import { shareStatCard } from '../share-card.js'
 import { TEAM_ID, SEASON, DIVISION_NAME, CONFERENCE, SPONSORS, TEAM_NAMES } from '../config.js'
 import { useIsNarrow } from '../useIsNarrow.js'
 import Sponsor from './Sponsor.jsx'
@@ -13,6 +15,7 @@ const ord = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n +
 
 export default function SeasonReview({ bundle, games, onOpen }) {
   const narrow = useIsNarrow()
+  const [shared, setShared] = useState(false)
   const me = bundle?.league.find((r) => r.id === TEAM_ID)
   const played = (games || []).filter((g) => g.seasonType !== 1 && g.state === 'post')
   if (!me || !played.length) return null
@@ -46,6 +49,21 @@ export default function SeasonReview({ bundle, games, onOpen }) {
     [`${CONFERENCE} finish`, me.seed ? ord(me.seed) : '—'],
     ['NFL scoring rank', bundle.ranks?.pointsFor ? ord(bundle.ranks.pointsFor.rank) : '—'],
   ].filter(([, v]) => v && v !== '0–0')
+
+  // The season as one image to post: the record, a W or L per game in order (wins outlined in
+  // gold), four figures and the best win — the stat card the Pulse uses, title sponsor included.
+  const share = async () => {
+    const ok = await shareStatCard({
+      card: 'season',
+      kicker: `The ${SEASON} season · ${champs ? 'Super Bowl champions' : place}`,
+      headline: `The Packers finish ${record}`,
+      dense: true,
+      chips: [...regular, ...playoffs].map((g) => ({ text: g.tied ? 'T' : g.won ? 'W' : 'L', accent: !!g.won })),
+      stats: figures.slice(0, 4).map(([label, value]) => ({ value, label })),
+      footnote: best ? `Biggest win: ${describe(best)}` : ending,
+    })
+    if (ok) { setShared(true); setTimeout(() => setShared(false), 2500) }
+  }
 
   const square = (g) => {
     const color = g.tied ? theme.gold : g.won ? theme.green : theme.red
@@ -103,11 +121,15 @@ export default function SeasonReview({ bundle, games, onOpen }) {
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, margin: '18px 0 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, margin: '18px 0 12px' }}>
         {btn('The season’s leaders', 'leaders')}
         {btn('Relive any game', 'film')}
         {btn('Every result', 'schedule')}
       </div>
+      <button type="button" onClick={share} className="link-hover"
+        style={{ cursor: 'pointer', background: theme.green, color: '#fff', border: 'none', borderRadius: 18, padding: '9px 18px', fontFamily: theme.sans, fontSize: 13, fontWeight: 700, marginBottom: 14 }}>
+        {shared ? 'Card saved' : 'Share the season as a card'}
+      </button>
       <div style={{ fontFamily: theme.sans, fontSize: 12, color: theme.muted, marginBottom: 14 }}>
         The tracker goes live again when next season’s schedule is out.
       </div>

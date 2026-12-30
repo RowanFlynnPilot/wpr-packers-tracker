@@ -28,7 +28,7 @@ const rec = (t) => `${t.wins}–${t.losses}${t.ties ? `–${t.ties}` : ''}`
 function packersLine(seeds, by, final) {
   const me = seeds.find((r) => r.id === TEAM_ID)
   if (!me) return null
-  if (me.clincher === 'e') return 'The Packers have been eliminated from playoff contention.'
+  if (me.clincher === 'e') return final ? 'The Packers missed the playoffs.' : 'The Packers have been eliminated from playoff contention.'
   const opp = me.seed >= 2 && me.seed <= 7 ? by(9 - me.seed) : null
   // What the seed would mean on wild-card weekend.
   const draw = me.seed === 1 ? 'have the only first-round bye'

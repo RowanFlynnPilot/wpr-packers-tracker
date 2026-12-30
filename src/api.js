@@ -215,6 +215,32 @@ export function fetchScoreboardWeek(week) {
   })
 }
 
+// The postseason, a round at a time → [{ key, label, short, games }] or null until the league
+// has put real teams in the wild-card games (before that the feed holds "TBD v TBD" placeholders
+// with made-up midnight kickoffs — verified Dec 2026). Week 4 is the Pro Bowl; the Super Bowl is
+// week 5 and is absent until late January. Each game is normalizeLeagueGame's shape plus the
+// conference from the feed's note ("NFC Wild Card Playoffs") and the winner's id. Seeds are NOT
+// in this feed (curatedRank is 99) — the bracket joins the standings' playoffSeed.
+const PLAYOFF_ROUNDS = [[1, 'Wild card', 'Wild card'], [2, 'Divisional', 'Divisional'], [3, 'Conference championships', 'Conf.'], [5, 'Super Bowl', 'Super Bowl']]
+export function fetchPlayoffs() {
+  return cached('playoffs', 60000, async () => {
+    const round = async (week) => {
+      const data = await getJSON(`${SITE}/scoreboard?seasontype=3&week=${week}&dates=${SEASON}`)
+      return (data.events || []).map((e) => {
+        const g = normalizeLeagueGame(e)
+        if (!g) return null
+        const comp = e.competitions[0]
+        const won = comp.competitors.find((c) => c.winner === true)
+        return { ...g, conf: /^(AFC|NFC)/.exec(comp.notes?.[0]?.headline || '')?.[1] || '', winnerId: won ? Number(won.team.id) : null }
+      }).filter(Boolean).sort((a, b) => new Date(a.date) - new Date(b.date))
+    }
+    const first = await round(1)
+    if (!first.some((g) => g.home.id > 0 && g.away.id > 0)) return null
+    const rest = await Promise.all(PLAYOFF_ROUNDS.slice(1).map(([week]) => round(week)))
+    return PLAYOFF_ROUNDS.map(([week, label, short], i) => ({ key: week, label, short, games: i ? rest[i - 1] : first }))
+  })
+}
+
 // The season the numbers should describe: SEASON once it has kicked off (any completed
 // regular-season game), else the one before it — in the offseason the standings, leaders and
 // film room show last season's final figures, clearly labeled, and flip over automatically

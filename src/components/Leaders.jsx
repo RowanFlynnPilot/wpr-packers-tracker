@@ -170,7 +170,8 @@ export default function Leaders({ side }) {
 
   const tables = offense
     ? [
-        ['Passing yards', top('passingYards', 3), 'passingYards'],
+        // Quarterbacks only: one trick-play throw put a receiver on the board under the starter.
+        ['Passing yards', top('passingYards', 5).filter((l) => l.pos === 'QB').slice(0, 3), 'passingYards'],
         ['Rushing yards', top('rushingYards', 5), 'rushingYards'],
         ['Receiving yards', top('receivingYards', 5), 'receivingYards'],
       ]

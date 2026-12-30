@@ -354,6 +354,16 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     score, holds a screen wake lock, reloads itself between 4 and 5 a.m. Sized in `--u`
     (1% of screen height, capped to 16:9). `?venue=N` picks the Nth `WATCH_VENUES` entry.
     No service worker on this page, on purpose.
+  - `PlayoffBracket` (Race tab, leads it once it exists) — "The NFL playoffs": every postseason
+    game on a round rail (wild card / divisional / conference / Super Bowl), opening on the round
+    being played; the Packers' games wear the gold top rule. `fetchPlayoffs()` reads
+    `site.api…/scoreboard?seasontype=3&week=1|2|3|5&dates=SEASON` (week 4 is the Pro Bowl) and
+    returns null until the wild-card games carry REAL teams: all season the feed holds
+    "TBD v TBD" placeholders (team ids -1/-2, midnight kickoffs — verified Dec 2026). The feed has
+    no seeds (`curatedRank` 99), so the cards join the standings' `playoffSeed`. It shows whether
+    or not the Packers are in: without it the Race tab has nothing new from Week 18 to February.
+  - `SeasonReview`'s "Share the season as a card" uses the stat card with `dense` chips: a W or L
+    per game in ONE row (the plain chips cap at 16 — a 17-game season lost its finale).
   - `PlayoffPicture` — "If the season ended today": seeds 1–7 as wild-card weekend pairs them
     (2v7, 3v6, 4v5, 1 rests), the hunt behind them, one sentence on the Packers vs the cut line.
     Seeds are ESPN's `playoffSeed` (tiebreakers applied — don't re-derive them). Reads App's
