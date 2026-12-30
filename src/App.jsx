@@ -24,6 +24,8 @@ import InjuryReport from './components/InjuryReport.jsx'
 import WhereToWatch from './components/WhereToWatch.jsx'
 import RaceDoor from './components/RaceDoor.jsx'
 import GuessPromo from './components/GuessPromo.jsx'
+import Transactions from './components/Transactions.jsx'
+import NextOpponents from './components/NextOpponents.jsx'
 import { Loading } from './components/Status.jsx'
 import { lazyTab } from './lazyTab.js'
 
@@ -74,12 +76,12 @@ const visibleTabs = () => {
 // a sponsor's placement never slides around under it. `door` is the row through to the Playoff
 // race tab, `game` the row through to the daily game.
 const SEASON_ORDER = {
-  offseason: ['hero', 'story', 'watch', 'game', 'matchup', 'standings', 'preseason'],
+  offseason: ['hero', 'story', 'watch', 'moves', 'game', 'matchup', 'standings', 'preseason'],
   week: ['hero', 'story', 'watch', 'game', 'standings', 'door', 'matchup'],
   gameday: ['hero', 'story', 'watch', 'matchup', 'injuries', 'standings', 'door', 'game'],
   live: ['hero', 'story', 'watch', 'door', 'standings', 'matchup', 'game'],
   // The season is over (seasonOver in games.js): the year in review stands where the game was.
-  done: ['review', 'story', 'watch', 'standings', 'door', 'game'],
+  done: ['review', 'story', 'watch', 'moves', 'next', 'standings', 'door', 'game'],
 }
 const GAMEDAY_MS = 48 * 3600 * 1000
 
@@ -202,6 +204,11 @@ export default function App() {
       </Section>
     ),
     preseason: <PreseasonSlate key="preseason" />,
+    // What still changes once the games stop: the roster moves and next year's opponents. Both
+    // wait for the first reads, so they never flash on a page that is still finding its phase
+    // (which starts out as 'offseason'). In season they live on the Schedule tab instead.
+    moves: bundle && teamGames && <Transactions key="moves" />,
+    next: <NextOpponents key="next" bundle={bundle} />,
     // The door to the daily game: high on quiet days, out of the way on game day.
     game: <GuessPromo key="game" onPlay={() => changeTab('guess')} />,
     door: <RaceDoor key="door" bundle={bundle} onOpen={() => changeTab('race')} />,
@@ -254,7 +261,7 @@ export default function App() {
               <RaceTab bundle={bundle} schedules={schedules} raceSeason={raceSeason} schedulesError={errors.schedules} live={phase === 'live'} />
             </div>
           )}
-          {tab === 'schedule' && <div role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule"><ScheduleTab /></div>}
+          {tab === 'schedule' && <div role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule"><ScheduleTab bundle={bundle} quiet={phase === 'done' || phase === 'offseason'} /></div>}
           {tab === 'leaders' && <div role="tabpanel" id="panel-leaders" aria-labelledby="tab-leaders"><LeadersTab /></div>}
           {tab === 'film' && <div role="tabpanel" id="panel-film" aria-labelledby="tab-film"><FilmTab /></div>}
           {tab === 'guess' && <div role="tabpanel" id="panel-guess" aria-labelledby="tab-guess"><GuessGame /></div>}

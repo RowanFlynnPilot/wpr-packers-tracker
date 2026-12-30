@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { theme } from '../theme.js'
 import { TEAM_ID, DIVISION, DIVISION_NAME, SPONSORS, SEASON, WATCH_VENUES, headshot } from '../config.js'
-import { fetchSeasonGames, fetchStandingsBundle, fetchGameSummary } from '../api.js'
-import { teamGameLeaders, gamesBack } from '../games.js'
+import { fetchSeasonGames, fetchStandingsBundle, fetchGameSummary, fetchPlayoffs, fetchTransactions } from '../api.js'
+import { teamGameLeaders, gamesBack, seasonOver } from '../games.js'
+import { moveDay } from './Transactions.jsx'
 import { conferenceTeams, simulate, gameStakes, openRace, oddsText, CLINCH } from '../playoffSim.js'
 import { buildWeek, swing, rootingRows } from '../rooting.js'
 import { isStreaming } from '../calendar.js'
@@ -44,6 +45,7 @@ export default function MiniDigest() {
   // The playoff race in three lines — the newsletter IMAGE only (see raceBlock below).
   // undefined = still working it out (the render script waits on that), null = nothing to say.
   const [race, setRace] = useState(undefined)
+  const [extras, setExtras] = useState(undefined) // season over, image only: { rounds, moves }
   // The newsletter image is drawn 420px wide and shown about 350px wide on a phone, where the
   // card's 10-11px labels landed near 8-9px. In image mode all type (and the logos beside it)
   // runs 20% larger; the web card, embedded at its own size, is untouched.
@@ -57,6 +59,7 @@ export default function MiniDigest() {
     fetchSeasonGames().then(({ games: all }) => {
       const finals = all.filter((g) => g.state === 'post')
       setGames({
+        all,
         last: finals[finals.length - 1] || null,
         next: all.find((g) => g.state === 'pre') || null,
         slate: all.filter((g) => g.seasonType === 1),
@@ -76,6 +79,18 @@ export default function MiniDigest() {
 
   const last = games?.last
   const next = games?.next
+  // The season is over (every game final, the Packers not waiting on a playoff bracket): the
+  // card stops being "last game / next up" — it sat on the Week 18 final until September — and
+  // becomes the season in a line, the NFL playoffs as they go, and the latest roster moves.
+  const mine = bundle?.season === SEASON ? bundle.league.find((r) => r.id === TEAM_ID) : null
+  const over = !!mine && seasonOver(games?.all, mine)
+  useEffect(() => {
+    if (!imageMode || !over) return
+    let alive = true
+    Promise.all([fetchPlayoffs().catch(() => null), fetchTransactions().catch(() => null)])
+      .then(([rounds, moves]) => { if (alive) setExtras({ rounds, moves }) })
+    return () => { alive = false }
+  }, [imageMode, over])
   const lastId = last?.id
 
   // The last game's top performers (passing/rushing/receiving), from one cached summary read.
@@ -112,7 +127,7 @@ export default function MiniDigest() {
     })().then((r) => { if (alive) setRace(r) }).catch(() => { if (alive) setRace(null) })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the standings and the next game pin the run
-  }, [imageMode, bundle, next?.id])
+  }, [imageMode, bundle, !!games, next?.id]) // !!games: with no next game (season over) nothing else re-runs this once the schedule lands
 
   // In image mode the "Full tracker →" affordance is dead pixels (an image can't carry a link to
   // just that text), so we drop it — the email puts a real text link below the image instead.
@@ -229,6 +244,84 @@ export default function MiniDigest() {
         )}
       </div>
     )
+  }
+
+  // ---- The season, once it is over: record, finish, a square per game ----
+  let seasonBlock = null, playoffBlock = null, movesBlock = null
+  if (over) {
+    const real = games.all.filter((g) => g.seasonType !== 1)
+    const post = real.filter((g) => g.seasonType === 3)
+    const end = post[post.length - 1]
+    const place = bundle.standings.findIndex((r) => r.id === TEAM_ID) + 1
+    const nth = (n) => n + (['th', 'st', 'nd', 'rd'][n] || 'th')
+    const ending = !end ? 'Missed the playoffs'
+      : end.won && /super bowl/i.test(end.note || '') ? 'Super Bowl champions'
+        : `Season ended in the ${end.note || 'playoffs'}`
+    lastBlock = null
+    seasonBlock = (
+      <div style={{ padding: '11px 14px' }}>
+        {heading(`The ${SEASON} season · final`)}
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <span style={{ fontFamily: theme.serif, fontSize: imageMode ? 38 : 28, color: theme.green, lineHeight: 1 }}>{mine.wins}–{mine.losses}{mine.ties ? `–${mine.ties}` : ''}</span>
+          <span style={{ fontSize: f(12), color: theme.ink, lineHeight: 1.35 }}>
+            {place === 1 ? `${DIVISION_NAME} champions` : `${nth(place)} in the ${DIVISION_NAME}`}
+            <span style={{ color: theme.muted }}> · {ending}</span>
+          </span>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 9 }} aria-label="Results, game by game">
+          {real.map((g) => (
+            <span key={g.id} style={{ width: sz(17), height: sz(17), borderRadius: 3, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: f(10), fontWeight: 700,
+              background: g.won ? theme.green : '#fff', color: g.won ? '#fff' : theme.muted, border: `1px solid ${g.won ? theme.green : theme.rule}` }}>
+              {g.tied ? 'T' : g.won ? 'W' : 'L'}
+            </span>
+          ))}
+        </div>
+      </div>
+    )
+    // The NFL playoffs: the round being played, a line a game (image only, like the race block).
+    const set = (g) => g.home.id > 0 && g.away.id > 0
+    const rounds = extras?.rounds
+    const round = rounds && (rounds.find((r) => r.games.some(set) && r.games.some((g) => g.state !== 'post')) || [...rounds].reverse().find((r) => r.games.some(set)))
+    if (round) {
+      const side = (g, t) => {
+        const lost = g.state === 'post' && g.winnerId && g.winnerId !== t.id
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: g.state === 'post' && !lost ? 700 : 400, color: lost ? theme.muted : theme.ink }}>
+            <TeamLogo id={t.id} size={sz(15)} />{t.name}{g.state !== 'pre' && t.score != null ? ` ${t.score}` : ''}
+          </span>
+        )
+      }
+      playoffBlock = (
+        <div style={section}>
+          {heading(`NFL playoffs · ${round.label}`)}
+          {round.games.filter(set).map((g, i) => (
+            <div key={g.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: f(11.5), marginTop: i ? 5 : 0 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, whiteSpace: 'nowrap' }}>
+                {side(g, g.away)}<span style={{ color: theme.muted }}>{g.state === 'pre' ? 'at' : '·'}</span>{side(g, g.home)}
+              </span>
+              <span style={{ fontSize: f(10.5), color: g.state === 'in' ? theme.red : theme.muted, fontWeight: g.state === 'in' ? 700 : 400, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                {g.state === 'post' ? 'Final' : g.state === 'in' ? 'Live' : `${new Date(g.date).toLocaleDateString('en-US', { weekday: 'short' })} ${fmtTime(g.date)}`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    // The latest roster moves: three lines, newest first.
+    const lines = (extras?.moves || []).flatMap((d) => d.moves.map((m) => ({ day: moveDay(d.date), m }))).slice(0, 3)
+    if (lines.length) {
+      movesBlock = (
+        <div style={section}>
+          {heading('Latest roster moves')}
+          {lines.map((l, i) => (
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: `${sz(44)}px minmax(0, 1fr)`, columnGap: 8, fontSize: f(11.5), color: theme.ink, lineHeight: 1.35, marginTop: i ? 5 : 0 }}>
+              <span style={{ color: theme.goldText, fontWeight: 700 }}>{l.day}</span>
+              <span>{l.m}</span>
+            </div>
+          ))}
+        </div>
+      )
+    }
   }
 
   // ---- Next game ----
@@ -348,7 +441,7 @@ export default function MiniDigest() {
   // material — the odds, what the next game is worth, who to root for — used to be invisible
   // from it. Three lines, labeled as the house model; nothing before Week 1 or once eliminated.
   let raceBlock = null
-  if (imageMode && race) {
+  if (imageMode && race && !over) {
     const division = race.metric === 'division'
     const day = next ? new Date(next.date).toLocaleDateString('en-US', { weekday: 'long' }) : ''
     raceBlock = (
@@ -429,12 +522,15 @@ export default function MiniDigest() {
   )
 
   return (
-    <a {...linkProps} className="mini-card" style={card} data-race={imageMode ? (race === undefined ? 'pending' : 'done') : undefined}>
+    <a {...linkProps} className="mini-card" style={card} data-race={imageMode ? (race === undefined || (over && extras === undefined) ? 'pending' : 'done') : undefined}>
       {band}
       {presented}
+      {seasonBlock}
       {lastBlock}
       {nextBlock}
       {raceBlock}
+      {playoffBlock}
+      {movesBlock}
       {slateBlock}
       {standingsBlock}
       {partnerBlock}

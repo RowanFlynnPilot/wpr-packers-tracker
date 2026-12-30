@@ -215,6 +215,20 @@ export function fetchScoreboardWeek(week) {
   })
 }
 
+// The club's transaction wire → [{ date, moves: [sentence, …] }], newest first. One entry per
+// day; ESPN writes the day's moves as one run of sentences ("Signed … . Released … ."), split
+// here so each move is its own line. ~2.5 KB, CORS-open (verified Dec 2026). Throws when empty.
+export function fetchTransactions() {
+  return cached('transactions', 600000, async () => {
+    const data = await getJSON(`${SITE}/transactions?team=${TEAM_ID}&limit=12`)
+    const days = (data.transactions || [])
+      .filter((t) => t.date && t.description)
+      .map((t) => ({ date: t.date, moves: t.description.trim().split(/(?<=\.)\s+(?=[A-Z])/) }))
+    if (!days.length) throw new Error('no transactions published')
+    return days
+  })
+}
+
 // The postseason, a round at a time → [{ key, label, short, games }] or null until the league
 // has put real teams in the wild-card games (before that the feed holds "TBD v TBD" placeholders
 // with made-up midnight kickoffs — verified Dec 2026). Week 4 is the Pro Bowl; the Super Bowl is

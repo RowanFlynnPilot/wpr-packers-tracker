@@ -364,6 +364,19 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     or not the Packers are in: without it the Race tab has nothing new from Week 18 to February.
   - `SeasonReview`'s "Share the season as a card" uses the stat card with `dense` chips: a W or L
     per game in ONE row (the plain chips cap at 16 — a 17-game season lost its finale).
+  - `Transactions` ("Latest roster moves") — the club's transaction wire, `site.api…/transactions?team=9`
+    (~2.5 KB, CORS-open; one entry per day, the day's moves as a run of sentences that
+    `fetchTransactions` splits). `NextOpponents` ("The 2027 opponents") — fourteen from
+    `NEXT_OPPONENTS` in config.js (the league's rotation, SET BY HAND each year when SEASON is
+    bumped; it hides unless its `season` is SEASON + 1) plus the three same-place finishers read
+    from the standings (division order = `playoffSeed` order), starred "as it stands" until every
+    team involved has played 17; shown from the last three weeks of the season. Both sit on the
+    Schedule tab in season and move to the Season tab once it is over (`moves`, `next` in
+    SEASON_ORDER; moves stay through the offseason) — never both places at once (`quiet`).
+  - The newsletter image has a season-over version (`over` in MiniDigest — same `seasonOver()`
+    as the page): the final record + finish + a W/L square per game replace last game / next up,
+    then (image only) the playoff round being played and the three latest roster moves. Without
+    it the image sat on the Week 18 final until September. `data-race` waits for those reads.
   - `PlayoffPicture` — "If the season ended today": seeds 1–7 as wild-card weekend pairs them
     (2v7, 3v6, 4v5, 1 rests), the hunt behind them, one sentence on the Packers vs the cut line.
     Seeds are ESPN's `playoffSeed` (tiebreakers applied — don't re-derive them). Reads App's

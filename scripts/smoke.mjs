@@ -114,7 +114,7 @@ async function visits() {
     { name: 'playoffs: race', url: tab('race'), view: PHONE, expect: '[role=tablist][aria-label="Playoff round"]', mocks: [bracket] },
     { name: 'season over: season', url: '', view: PHONE, expect: '[data-phase=done]', mocks: [allFinal, clinch('e')] },
     { name: 'season over: schedule', url: tab('schedule'), view: PHONE, expect: '[role=tabpanel]', mocks: [allFinal, clinch('e')] },
-    { name: 'season over: digest', url: 'mini-digest.html?image=1', view: { width: 480, height: 1100 }, expect: '#root > *', mocks: [allFinal, clinch('e')] },
+    { name: 'season over: digest', url: 'mini-digest.html?image=1', view: { width: 480, height: 1100 }, expect: '#root > *', mocks: [allFinal, clinch('e'), bracket] },
     { name: 'season over: tv', url: 'tv.html', view: TV, expect: '#root > *', mocks: [allFinal, clinch('e')], fixed: true },
   ]
 }

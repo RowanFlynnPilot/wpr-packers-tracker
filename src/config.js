@@ -6,6 +6,25 @@ export const TEAM_ABBR = 'GB'
 export const CONFERENCE = 'NFC'
 export const DIVISION_NAME = 'NFC North'
 export const GAMES_IN_SEASON = 17
+
+// NEXT season's opponents, from the NFL's scheduling rotation — SET BY HAND once a year, when
+// SEASON is bumped (the section hides itself unless `season` is SEASON + 1). `home` / `away`
+// are the fourteen fixed years ahead: the division home and away, one whole NFC division, one
+// whole AFC division. `placed` are the three decided by the standings: the club that finishes
+// in the Packers' place in each of those divisions (ESPN team ids, see TEAM_ABBRS).
+// 2027: NFC West + AFC West in full; same-place games vs the NFC East (home), at the NFC South,
+// and the 17th game at the AFC North (the NFC travels for it in odd years). Sites flip each
+// cycle — checked against the 2015–2026 schedules, Dec 2026.
+export const NEXT_OPPONENTS = {
+  season: 2027,
+  home: [3, 8, 16, 14, 26, 7, 13],  // Bears, Lions, Vikings, Rams, Seahawks, Broncos, Raiders
+  away: [3, 8, 16, 22, 25, 12, 24], // Bears, Lions, Vikings, Cardinals, 49ers, Chiefs, Chargers
+  placed: [
+    { label: 'NFC East', ids: [6, 19, 21, 28], home: true },
+    { label: 'NFC South', ids: [1, 18, 27, 29], home: false },
+    { label: 'AFC North', ids: [4, 5, 23, 33], home: false },
+  ],
+}
 export const REGULAR_SEASON_WEEKS = 18   // the pick'em's week rail runs 1..18
 
 // NFC North, used by the standings + division-race modules.
