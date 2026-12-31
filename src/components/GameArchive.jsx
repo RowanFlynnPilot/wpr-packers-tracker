@@ -3,6 +3,7 @@ import { theme } from '../theme.js'
 import { SEASON, TEAM_NAMES } from '../config.js'
 import { useIsNarrow } from '../useIsNarrow.js'
 import Section from './Section.jsx'
+import PillSwitch from './PillSwitch.jsx'
 import TeamLogo from './TeamLogo.jsx'
 import BoxScore from './BoxScore.jsx'
 
@@ -50,11 +51,6 @@ export default function GameArchive() {
     : `The Packers ${year ? 'went' : 'are'} ${tally(slice)} ${playoffs ? 'in the playoffs ' : ''}${who} ${when}${!playoffs && post.length ? `, including ${tally(post)} in the playoffs` : ''}.`.replace(/\s+/g, ' ').replace(' .', '.')
 
   const control = { fontFamily: theme.sans, fontSize: 14, minHeight: 36 }
-  const chip = (id, label) => (
-    <button key={id} type="button" aria-pressed={result === id} onClick={() => setResult(id)}
-      style={{ fontFamily: theme.sans, fontSize: 13, fontWeight: result === id ? 700 : 400, padding: '7px 12px', minHeight: 36, cursor: 'pointer', borderRadius: 18, border: `1px solid ${result === id ? theme.green : theme.rule}`, background: result === id ? theme.green : '#fff', color: result === id ? '#fff' : theme.ink }}>{label}</button>
-  )
-
   return (
     <Section kicker="The archive" title={`Every game since ${games[games.length - 1].season}`}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', margin: '-4px 0 14px' }}>
@@ -66,7 +62,7 @@ export default function GameArchive() {
           <option value="">Every season</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-        <span style={{ display: 'inline-flex', gap: 6 }}>{chip('all', 'All')}{chip('w', 'Wins')}{chip('l', 'Losses')}</span>
+        <PillSwitch label="Result" value={result} onChange={setResult} options={[{ id: 'all', label: 'All' }, { id: 'w', label: 'Wins' }, { id: 'l', label: 'Losses' }]} />
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: theme.sans, fontSize: 13, color: theme.ink, minHeight: 36, cursor: 'pointer' }}>
           <input type="checkbox" checked={playoffs} onChange={(e) => setPlayoffs(e.target.checked)} style={{ width: 16, height: 16, accentColor: theme.green }} />
           Playoffs only

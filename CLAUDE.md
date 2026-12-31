@@ -183,7 +183,11 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     selecting a tab never shifts the others. The bar is PILLS on a soft track (Rowan's pick over
     the underline bar, Jan 2027): the open tab a solid green pill with a gold foot — the one
     place gold sits at the bottom. Colors and hover are `.tab` in styles.css (inline color
-    would beat :hover). Every label must fit whole at 320px; a new tab needs a
+    would beat :hover).
+  - `PillSwitch` — the same pills at a smaller size for a switch INSIDE a tab (the bracket's
+    round rail, the archive's All/Wins/Losses, the contest leaderboard's week/season). One
+    component and one CSS rule with the tab bar, so they can't drift. Use it for any new
+    choose-one-view control; action buttons (Show more, Add to calendar) are not switches. Every label must fit whole at 320px; a new tab needs a
     `short` of six characters or fewer.
   - `Figures` — the house treatment for a set of headline numbers: a rule-framed strip
     (2px green above, hairline below), values in the serif, labels beneath. Used by `Pulse` and

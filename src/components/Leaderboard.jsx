@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { theme } from '../theme.js'
 import { fetchLeaderboard } from '../contest.js'
 import Section from './Section.jsx'
+import PillSwitch from './PillSwitch.jsx'
 
 // The contest standings — the one thing a browser-only pick'em could never have. Two scopes
 // (this week / the season), the top 25 plus the reader's own row wherever it sits, and the
@@ -46,17 +47,6 @@ export default function Leaderboard({ week, token, saves = 0, onYou }) {
   const weekly = scope === 'week'
   const scopeLabel = weekly ? `Week ${board.week}` : 'The season'
 
-  const toggle = (id, text) => (
-    <button onClick={() => setScope(id)} aria-pressed={scope === id}
-      style={{
-        background: 'transparent', border: 'none', cursor: 'pointer', padding: '6px 0', marginRight: 18,
-        fontFamily: theme.sans, fontSize: 13, fontWeight: scope === id ? 700 : 400, color: scope === id ? theme.green : theme.muted,
-        borderBottom: `3px solid ${scope === id ? theme.gold : 'transparent'}`, transition: 'color 0.15s ease, border-color 0.15s ease',
-      }}>
-      {text}
-    </button>
-  )
-
   const row = (r, you) => (
     <tr key={`${r.rank}-${r.name}`} style={{ background: you ? theme.wash : 'transparent' }}>
       <td style={{ padding: '7px 8px', fontFamily: theme.sans, fontSize: 13, color: theme.muted, width: 40 }}>{r.rank}</td>
@@ -75,7 +65,7 @@ export default function Leaderboard({ week, token, saves = 0, onYou }) {
   return (
     <Section kicker="The contest" title="Leaderboard">
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderBottom: `1px solid ${theme.rule}`, marginBottom: 12 }}>
-        <div>{toggle('week', 'This week')}{toggle('season', 'Season')}</div>
+        <PillSwitch label="Standings for" value={scope} onChange={setScope} options={[{ id: 'week', label: 'This week' }, { id: 'season', label: 'Season' }]} />
         <div style={{ fontFamily: theme.sans, fontSize: 12, color: theme.muted }}>
           {board.playing} playing{weekly ? '' : ` · ${board.weeks} week${board.weeks === 1 ? '' : 's'}`}
           {stale && <span style={{ color: theme.red }}> · couldn’t refresh</span>}

@@ -76,7 +76,7 @@ body { font-variant-numeric: tabular-nums; }
 /* The tab bar: pills on a soft track; the open tab is solid green with a gold foot. */
 .tab { background: transparent; border: none; color: #5c5c5c; transition: color 0.15s ease, background-color 0.15s ease; }
 .tab:hover { color: #1a1a1a; background: #fff; }
-.tab[aria-selected='true'] { color: #fff; background: #203731; box-shadow: inset 0 -3px 0 #ffb612; }
+.tab[aria-selected='true'], .tab[aria-pressed='true'] { color: #fff; background: #203731; box-shadow: inset 0 -3px 0 #ffb612; }
 .tab:focus-visible { border-radius: 18px; }
 .link-hover { transition: opacity 0.15s ease; }
 .link-hover:hover { opacity: 0.82; }

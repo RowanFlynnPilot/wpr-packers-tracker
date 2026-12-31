@@ -4,6 +4,7 @@ import { TEAM_ID, SEASON } from '../config.js'
 import { fetchPlayoffs } from '../api.js'
 import { useIsNarrow } from '../useIsNarrow.js'
 import Section from './Section.jsx'
+import PillSwitch from './PillSwitch.jsx'
 import TeamLogo from './TeamLogo.jsx'
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
@@ -93,17 +94,8 @@ export default function PlayoffBracket({ bundle }) {
           : packersIn ? 'The Packers are in. Their games wear the gold bar.'
             : 'Fourteen teams, four rounds. The home team is listed second.'}
       </p>
-      <div role="tablist" aria-label="Playoff round" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-        {rounds.map((r) => {
-          const on = r.key === round.key
-          return (
-            <button key={r.key} type="button" role="tab" aria-selected={on} onClick={() => setPicked(r.key)}
-              style={{ cursor: 'pointer', fontFamily: theme.sans, fontSize: 12.5, fontWeight: 700, padding: '7px 13px', borderRadius: 16, border: `1px solid ${on ? theme.green : theme.rule}`, background: on ? theme.green : '#fff', color: on ? '#fff' : theme.ink }}>
-              {narrow ? r.short : r.label}
-            </button>
-          )
-        })}
-      </div>
+      <PillSwitch tabs fill={narrow} label="Playoff round" value={round.key} onChange={setPicked} style={{ marginBottom: 12 }}
+        options={rounds.map((r) => ({ id: r.key, label: narrow ? r.short : r.label }))} />
       {round.games.length
         ? <div style={{ display: 'grid', gridTemplateColumns: narrow ? '1fr' : '1fr 1fr', gap: 10 }}>{round.games.map(card)}</div>
         : <div style={{ fontFamily: theme.sans, fontSize: 13, color: theme.muted }}>Not on the schedule yet.</div>}
