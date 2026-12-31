@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { theme } from '../theme.js'
-import { fetchThisDayGames } from '../api.js'
+import { SEASON, TEAM_NAMES } from '../config.js'
 import { rankThisDay } from '../games.js'
 import { Loading } from './Status.jsx'
 import Section from './Section.jsx'
 
 // "This day in Packers history" — a single highlight: the most fun game the Packers played on
-// today's date across past seasons (ESPN's archive runs solidly back to 1999). Self-contained
-// and fail-soft: it owns its Section chrome, so a failed fan-out hides the heading too (no
-// orphaned title) — and in the long football offseason, most dates simply have no games, so the
-// section quietly sits out until the calendar comes back around. The per-season fan-out only
-// fires once the section nears the viewport.
-const FROM_YEAR = 1999
+// today's date across past seasons (back to 1999). Self-contained and fail-soft: it owns its
+// Section chrome, so a failure hides the heading too — and in the long offseason most dates
+// simply have no games, so the section sits out until the calendar comes back around.
+// The games come from src/gamesHistory.js, GENERATED once a year by scripts/games-history.mjs
+// and loaded (17 KB) only when the section nears the viewport. It used to sweep 27 seasons'
+// schedules in the reader's browser: ~30 requests and 9 MB for this one sentence (Dec 2026).
+// Finished seasons never change — the lambeauHistory precedent, not a data cron. If the file
+// falls more than a season behind, the section hides rather than skip a year in silence.
 
 export default function ThisDay() {
   const ref = useRef(null)
@@ -44,9 +46,14 @@ export default function ThisDay() {
   useEffect(() => {
     if (!armed) return
     const now = new Date()
-    fetchThisDayGames(now.getMonth() + 1, now.getDate(), FROM_YEAR, now.getFullYear() - 1)
-      .then((g) => setItems(rankThisDay(g)))
-      .catch(() => setError(true))
+    const md = `-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    import('../gamesHistory.js').then(({ PACKERS_GAMES, GAMES_THROUGH }) => {
+      if (SEASON - GAMES_THROUGH > 1) throw new Error('gamesHistory.js is a season behind — rerun scripts/games-history.mjs')
+      setItems(rankThisDay(PACKERS_GAMES.filter((g) => g[0].endsWith(md)).map(([day, opp, gb, them, post, ot, note]) => ({
+        // Noon local on the day, so the year reads right in any time zone.
+        game: { id: `${day}-${opp}`, date: `${day}T12:00:00`, won: gb > them, meScore: gb, oppScore: them, oppName: TEAM_NAMES[opp], seasonType: post ? 3 : 2, detail: ot ? 'Final/OT' : 'Final', note },
+      }))))
+    }).catch(() => setError(true))
   }, [armed])
 
   if (darkSeason || error) return null

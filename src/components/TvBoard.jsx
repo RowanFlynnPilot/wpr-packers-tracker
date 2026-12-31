@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { theme } from '../theme.js'
 import { TEAM_ID, TEAM_ABBRS, TEAM_NAMES, DIVISION_NAME, CONFERENCE, SEASON, SPONSORS, WATCH_VENUES } from '../config.js'
-import { fetchFeaturedGame, fetchLiveSummary, liveExtras, fetchStandingsBundle, fetchSeasonGames } from '../api.js'
+import { fetchFeaturedGame, fetchLiveSummary, liveExtras, fetchStandingsBundle, fetchSeasonGames, fetchPlayoffs } from '../api.js'
 import { gamesBack, scoringText } from '../games.js'
 import { conferenceTeams, simulate, openRace, oddsText } from '../playoffSim.js'
 import { howToWatch } from '../calendar.js'
@@ -42,6 +42,7 @@ export default function TvBoard() {
   const [bundle, setBundle] = useState(null)
   const [week, setWeek] = useState(null)    // the rooting guide's data
   const [nextUp, setNextUp] = useState(null) // the game after a final
+  const [rounds, setRounds] = useState(null) // the NFL playoffs, once the field is set
   const [now, setNow] = useState(Date.now())
   const [panel, setPanel] = useState(0)
   const [celebrate, setCelebrate] = useState(null)
@@ -82,6 +83,7 @@ export default function TvBoard() {
       fetchStandingsBundle().then((b) => { if (alive) setBundle(b) }).catch(() => {})
       buildWeek().then((w) => { if (alive) setWeek(w) }).catch(() => {})
       fetchSeasonGames().then(({ games }) => { if (alive) setNextUp(games.find((g) => g.state === 'pre') || null) }).catch(() => {})
+      fetchPlayoffs().then((r) => { if (alive) setRounds(r) }).catch(() => {})
     }
     tick()
     const id = setInterval(tick, live ? 60000 : 120000)
@@ -132,6 +134,39 @@ export default function TvBoard() {
     <div style={{ fontFamily: theme.sans, fontSize: U(2.1), fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: theme.gold, marginBottom: U(1.4) }}>{text}</div>
   )
   const panels = []
+  // The NFL playoffs, once the field is set: the round being played, a line a game. It leads the
+  // rail from the night Week 18 ends to the Super Bowl — without it a bar's screen sat on the
+  // Packers' last final and a finished table for a month. One line a game: six wild-card games
+  // on two lines each ran into the venue's specials.
+  const isSet = (g) => g.home.id > 0 && g.away.id > 0
+  const round = rounds && (rounds.find((r) => r.games.some(isSet) && r.games.some((g) => g.state !== 'post')) || [...rounds].reverse().find((r) => r.games.some(isSet)))
+  if (round) {
+    const side = (g, t) => {
+      const lost = g.state === 'post' && g.winnerId && g.winnerId !== t.id
+      return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: U(0.8), minWidth: 0, opacity: lost ? 0.55 : 1 }}>
+          <TeamLogo id={t.id} size={28} loading="eager" />
+          <span style={{ fontFamily: theme.sans, fontSize: U(2.15), fontWeight: t.id === TEAM_ID || (g.state === 'post' && !lost) ? 800 : 400, color: WHITE, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</span>
+          {g.state !== 'pre' && t.score != null && <span style={{ fontFamily: theme.sans, fontSize: U(2.3), fontWeight: 800, color: WHITE }}>{t.score}</span>}
+        </span>
+      )
+    }
+    panels.push(
+      <div key="playoffs">
+        {head(`NFL playoffs · ${round.label}`)}
+        {round.games.filter(isSet).map((g) => (
+
+          <div key={g.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) auto', alignItems: 'center', columnGap: U(1), padding: `${U(1.05)} 0`, borderBottom: '1px solid rgba(255,255,255,0.14)' }}>
+            {side(g, g.away)}
+            {side(g, g.home)}
+            <span style={{ fontFamily: theme.sans, fontSize: U(1.7), color: g.state === 'in' ? theme.gold : DIM, fontWeight: g.state === 'in' ? 800 : 400, whiteSpace: 'nowrap', textAlign: 'right', minWidth: U(9) }}>
+              {g.state === 'post' ? 'Final' : g.state === 'in' ? 'Live' : new Date(g.date).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}
+            </span>
+          </div>
+        ))}
+      </div>,
+    )
+  }
   if (week) {
     const rows = rootingRows(week).slice(0, 6)
     if (rows.length) {

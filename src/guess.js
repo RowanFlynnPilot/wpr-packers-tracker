@@ -91,7 +91,8 @@ export function clues(guess, answer) {
 // The reader's game and record, in localStorage (per device, by design — no accounts). Every
 // access is guarded: with storage blocked the game still plays, it just doesn't remember.
 const KEY = `packersGuess:${SEASON}`
-const blank = { day: null, answerId: null, guesses: [], done: null, played: 0, wins: 0, streak: 0, best: 0, lastWin: null }
+// `prevDay` / `prevId`: the day before's player, kept at the rollover for "Yesterday's Packer".
+const blank = { day: null, answerId: null, prevDay: null, prevId: null, guesses: [], done: null, played: 0, wins: 0, streak: 0, best: 0, lastWin: null }
 export function loadStore() {
   try { return { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { ...blank } }
 }
@@ -101,7 +102,7 @@ export function saveStore(s) { try { localStorage.setItem(KEY, JSON.stringify(s)
 export function todayGame(store, key, answerId) {
   if (store.day === key && store.answerId) return store
   const yesterday = dayKey(new Date(Date.now() - 86400000))
-  return { ...store, day: key, answerId, guesses: [], done: null, streak: store.lastWin === yesterday ? store.streak : 0 }
+  return { ...store, day: key, answerId, prevDay: store.day, prevId: store.answerId, guesses: [], done: null, streak: store.lastWin === yesterday ? store.streak : 0 }
 }
 
 export function applyGuess(game, guessId, key) {

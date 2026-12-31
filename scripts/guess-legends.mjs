@@ -8,7 +8,8 @@
 // (rookie year, NFL seasons, height, college) comes from ESPN's athlete record where ESPN has
 // one — its `id` also gives the game a headshot — and from the hand-entered values here where it
 // doesn't (most pre-1990 players). A player ESPN still lists as active is skipped: his seasons
-// count would go stale. The script prints every place ESPN and the hand values disagree.
+// count would go stale — unless his row ends in 'keep' (the ones every fan expects, whose seasons
+// figure is then right as of the day the script ran; rerun it each offseason). The script prints every place ESPN and the hand values disagree.
 import fs from 'node:fs'
 
 const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl'
@@ -58,12 +59,12 @@ const LEGENDS = [
   ['Aaron Kampman', 'DE', 74, 2002, 10, 76, 'Iowa'],
   ['Nick Barnett', 'LB', 56, 2003, 11, 74, 'Oregon State'],
   // The Rodgers years
-  ['Aaron Rodgers', 'QB', 12, 2005, 20, 74, 'California'],
+  ['Aaron Rodgers', 'QB', 12, 2005, 20, 74, 'California', 'keep'],
   ['Charles Woodson', 'CB', 21, 1998, 18, 73, 'Michigan'],
   ['Nick Collins', 'S', 36, 2005, 7, 71, 'Bethune-Cookman'],
   ['Greg Jennings', 'WR', 85, 2006, 10, 71, 'Western Michigan'],
   ['A.J. Hawk', 'LB', 50, 2006, 11, 73, 'Ohio State'],
-  ['Mason Crosby', 'PK', 2, 2007, 17, 73, 'Colorado'],
+  ['Mason Crosby', 'PK', 2, 2007, 17, 73, 'Colorado', 'keep'],
   ['Ryan Grant', 'RB', 25, 2007, 7, 73, 'Notre Dame'],
   ['John Kuhn', 'FB', 30, 2006, 12, 72, 'Shippensburg'],
   ['Jordy Nelson', 'WR', 87, 2008, 11, 75, 'Kansas State'],
@@ -72,9 +73,9 @@ const LEGENDS = [
   ['Clay Matthews', 'LB', 52, 2009, 11, 75, 'USC'],
   ['B.J. Raji', 'DT', 90, 2009, 7, 74, 'Boston College'],
   ['Tramon Williams', 'CB', 38, 2007, 14, 71, 'Louisiana Tech'],
-  ['Randall Cobb', 'WR', 18, 2011, 13, 70, 'Kentucky'],
+  ['Randall Cobb', 'WR', 18, 2011, 13, 70, 'Kentucky', 'keep'],
   ['Eddie Lacy', 'RB', 27, 2013, 5, 71, 'Alabama'],
-  ['David Bakhtiari', 'OT', 69, 2013, 11, 76, 'Colorado'],
+  ['David Bakhtiari', 'OT', 69, 2013, 11, 76, 'Colorado', 'keep'],
 ]
 const GROUP = { QB: 'offense', RB: 'offense', FB: 'offense', WR: 'offense', TE: 'offense', OT: 'offense', G: 'offense', C: 'offense', DE: 'defense', DT: 'defense', LB: 'defense', CB: 'defense', S: 'defense', PK: 'specialTeam', P: 'specialTeam' }
 
@@ -95,10 +96,11 @@ async function espn(name, debut, college) {
 
 const out = []
 let n = 0
-for (const [name, pos, jersey, debut, exp, heightIn, college] of LEGENDS) {
+for (const [name, pos, jersey, debut, exp, heightIn, college, keep] of LEGENDS) {
   let e = null
   try { e = await espn(name, debut, college) } catch (err) { console.log(`  ${name}: ESPN lookup failed (${err.message}) — hand values`) }
-  if (e?.active) { console.log(`- ${name}: still active, skipped`); continue }
+  if (e?.active && keep !== 'keep') { console.log(`- ${name}: still active, skipped`); continue }
+  if (e?.active) console.log(`  ${name}: ESPN lists him as active — kept by hand`)
   const row = { id: e?.id || -(++n), name, pos, group: GROUP[pos], jersey: String(jersey), debut: e?.debut || debut, exp: e?.exp || exp, heightIn: e?.heightIn || heightIn, college: e?.college || college, head: !!e?.head }
   const diff = ['debut', 'exp', 'heightIn', 'college'].filter((k) => e?.[k] && e[k] !== { debut, exp, heightIn, college }[k]).map((k) => `${k} ${{ debut, exp, heightIn, college }[k]} → ${e[k]}`)
   console.log(`${e ? '✓' : '·'} ${name}${e ? ` (${e.id})` : ' — hand values'}${diff.length ? `  ESPN differs: ${diff.join(', ')}` : ''}`)

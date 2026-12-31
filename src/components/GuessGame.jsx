@@ -45,6 +45,7 @@ export default function GuessGame() {
   const [query, setQuery] = useState('')
   const [hint, setHint] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [yesterday, setYesterday] = useState(null)
   const narrow = useIsNarrow()
   const key = dayKey()
 
@@ -58,13 +59,18 @@ export default function GuessGame() {
       const notable = new Set(starters)
       // A quarterback counts only from the top of a board: the backup is third in passing with one start.
       Object.values(leaders.categories).forEach((board) => board.slice(0, 3).forEach((l, i) => { if (l.pos !== 'QB' || i === 0) notable.add(l.id) }))
-      const answer = answerFor(answerPools(list, notable), key)
+      const pools = answerPools(list, notable)
+      const answer = answerFor(pools, key)
       if (!answer) { setError(true); return }
       // A game already under way keeps its player even if a roster move reshuffled the day's.
       let g = todayGame(loadStore(), key, answer.id)
       if (!byId[g.answerId]) g = { ...g, answerId: answer.id, guesses: [], done: null }
       g = { ...g, guesses: g.guesses.filter((id) => byId[id]) }
       saveStore(g)
+      // Yesterday's player: the one this reader was actually shown if they played, else the
+      // day's pick worked out again (a roster move since can make that differ; it is a footnote).
+      const yKey = dayKey(new Date(Date.now() - 86400000))
+      setYesterday((g.prevDay === yKey && byId[g.prevId]) || answerFor(pools, yKey) || null)
       setRoster({ list, byId })
       setGame(g)
     }).catch(() => { if (alive) setError(true) })
@@ -216,6 +222,11 @@ export default function GuessGame() {
           <div style={{ fontFamily: theme.sans, fontSize: 12, color: theme.muted }}>{left} {left === 1 ? 'guess' : 'guesses'} left.</div>
         )}
 
+        {yesterday && (
+          <div style={{ fontFamily: theme.sans, fontSize: 13, color: theme.ink, marginTop: 14 }}>
+            <span style={{ color: theme.goldText, fontWeight: 700 }}>Yesterday’s Packer:</span> {yesterday.name}
+          </div>
+        )}
         <div style={{ fontFamily: theme.sans, fontSize: 10.5, color: theme.muted, marginTop: 14, lineHeight: 1.5 }}>
           A new player every day at midnight Central, the same one for everyone: one of today’s starters and stat leaders, or a Packers great. Rookie is his first NFL season and Yrs his seasons in the league; the number is the one he wore in Green Bay. Gold on position means the same side of the ball; on a number, within 5 (jersey), 3 (rookie year) or 2 (seasons, inches). Your streak is kept on this device.
         </div>

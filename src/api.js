@@ -229,6 +229,28 @@ export function fetchTransactions() {
   })
 }
 
+// Wisconsin ties on a set of teams' rosters → [{ id, players: [{ id, name, pos, college,
+// wisCollege, city }] }]: anyone from a Wisconsin college (the Badgers, the UW system schools)
+// or born in the state. One roster read per team (~27 KB gzipped), pooled; a team whose read
+// fails is left out rather than failing the lot.
+export function fetchWisconsinTies(teamIds) {
+  const key = [...teamIds].sort((a, b) => a - b).join(',')
+  return cached(`wisconsin:${key}`, 3600000, async () => {
+    const rows = await pooled(teamIds, 4, async (id) => {
+      const data = await getJSON(`${SITE}/teams/${id}/roster`)
+      const players = []
+      ;(data.athletes || []).forEach((group) => (group.items || []).forEach((a) => {
+        const college = a.college?.name || ''
+        const wisCollege = /^Wisconsin\b/.test(college)
+        const born = a.birthPlace?.state === 'WI'
+        if (wisCollege || born) players.push({ id: Number(a.id), name: a.displayName, pos: a.position?.abbreviation || '', college, wisCollege, city: born ? a.birthPlace.city || 'Wisconsin' : '' })
+      }))
+      return { id, players }
+    })
+    return rows.filter(Boolean)
+  })
+}
+
 // The postseason, a round at a time → [{ key, label, short, games }] or null until the league
 // has put real teams in the wild-card games (before that the feed holds "TBD v TBD" placeholders
 // with made-up midnight kickoffs — verified Dec 2026). Week 4 is the Pro Bowl; the Super Bowl is
@@ -810,30 +832,3 @@ export function fetchAthleteOverview(athleteId) {
   })
 }
 
-// Packers Final games played on today's month/day across past seasons — "this day in history".
-// One small schedule request per season (ESPN's NFL archive is solid back to 1999), pooled and
-// failure-tolerant; January/February dates also sweep the playoffs. Kept client-side per the
-// project architecture — no scraper, no committed history file.
-export function fetchThisDayGames(month, day, fromYear, toYear) {
-  const years = []
-  for (let y = fromYear; y <= toYear; y++) years.push(y)
-  const wantPost = month <= 2 // postseason games land in Jan/Feb of season year + 1
-  return cached(`thisDay:${month}-${day}`, 3600000, async () => {
-    const results = await pooled(years, 6, async (y) => {
-      const reg = await fetchTeamSchedule(TEAM_ID, y, 2)
-      const post = wantPost ? await fetchTeamSchedule(TEAM_ID, y, 3).catch(() => ({ games: [] })) : { games: [] }
-      return { year: y, games: [...reg.games, ...post.games] }
-    })
-    const out = []
-    results.forEach((r) => {
-      if (!r) return
-      r.games.forEach((g) => {
-        const d = new Date(g.date)
-        if (g.state === 'post' && d.getMonth() + 1 === month && d.getDate() === day) {
-          out.push({ year: r.year, game: g })
-        }
-      })
-    })
-    return out
-  })
-}

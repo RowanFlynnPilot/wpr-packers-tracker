@@ -1,6 +1,7 @@
 import { SPONSORS, DIVISION_NAME } from '../config.js'
 import Section from '../components/Section.jsx'
 import PlayoffBracket from '../components/PlayoffBracket.jsx'
+import WisconsinPlayoffs from '../components/WisconsinPlayoffs.jsx'
 import PlayoffPicture from '../components/PlayoffPicture.jsx'
 import PlayoffOdds from '../components/PlayoffOdds.jsx'
 import RootingGuide from '../components/RootingGuide.jsx'
@@ -13,14 +14,15 @@ import Race from '../components/Race.jsx'
 // path, then the division chart and the schedule's difficulty. While a Packers game is on, the
 // scores that matter elsewhere lead. Blocks are keyed so the reorder doesn't remount them.
 const ORDER = {
-  live: ['bracket', 'guide', 'picture', 'odds', 'path', 'race', 'road'],
-  other: ['bracket', 'picture', 'odds', 'guide', 'path', 'race', 'road'],
+  live: ['bracket', 'wisconsin', 'guide', 'picture', 'odds', 'path', 'race', 'road'],
+  other: ['bracket', 'wisconsin', 'picture', 'odds', 'guide', 'path', 'race', 'road'],
 }
 
 export default function RaceTab({ bundle, schedules, raceSeason, schedulesError, live }) {
   const blocks = {
     // Renders nothing until the wild-card games have teams in them (the night Week 18 ends).
     bracket: <PlayoffBracket key="bracket" bundle={bundle} />,
+    wisconsin: <WisconsinPlayoffs key="wisconsin" />,
     picture: <PlayoffPicture key="picture" bundle={bundle} />,
     odds: <PlayoffOdds key="odds" />,
     guide: <RootingGuide key="guide" />,

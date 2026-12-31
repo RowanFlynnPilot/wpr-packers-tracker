@@ -317,14 +317,12 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     day's hash picks the side (~half each). Everyone on the roster and every great is GUESSABLE.
     Clues are position, number, ROOKIE year, NFL seasons, height, college — age was dropped, it
     means nothing for a retired player. No silhouette hint for greats without an ESPN photo.
-    The paragraph below predates this where it says "current roster" and "age".
   - `GuessGame` (tab `guess`, "Guess the Packer"; rules in `src/guess.js`) — the daily game: one
-    mystery player from the current roster, eight guesses, six clues a guess (position, number,
-    age, seasons, height, college: green right, gold close, an arrow toward the answer), a
+    mystery player from the pool above, eight guesses, six clues a guess (position, number,
+    rookie year, seasons, height, college: green right, gold close, an arrow toward the answer), a
     silhouette hint after four misses, a streak, and a no-names emoji grid to share. NO backend:
-    the day's player is derived from the Green Bay date and the roster (`answerFor` — lowest
-    hash of day + player, walked forward from Sept 1 so nobody repeats inside 21 days; practice
-    squad excluded from answers, guessable). A roster move can reshuffle the sequence; a game
+    the day's player is derived from the Green Bay date and the pool (`answerFor` — lowest
+    hash of day + player, walked forward from Sept 1 so nobody repeats inside 21 days). A roster move can reshuffle the sequence; a game
     under way stays pinned to its player in localStorage (`packersGuess:SEASON`, which also
     holds the streak — per device, by design). The suggestion list shows names ONLY (position or
     number there would give the clues away). `GuessPromo` is the Season tab's door to it (4th
@@ -392,6 +390,20 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     as the page): the final record + finish + a W/L square per game replace last game / next up,
     then (image only) the playoff round being played and the three latest roster moves. Without
     it the image sat on the Week 18 final until September. `data-race` waits for those reads.
+  - `WisconsinPlayoffs` (Race tab, under the bracket) — "Wisconsin in the playoffs": on every
+    team in the field, the players from a Wisconsin college (Badgers in red) or born in the
+    state; teams still playing lead, eliminated ones dim. `fetchWisconsinTies` = one roster read
+    per playoff team (14 × ~27 KB gzipped), so it exists only while the bracket does. The TV
+    board gets the same bracket as a rail panel (the round being played, ONE line a game — six
+    wild-card games on two lines ran into the venue's specials).
+  - `ThisDay` reads `src/gamesHistory.js` — every Packers game 1999 → last completed season,
+    GENERATED once a year by `scripts/games-history.mjs <season>` and loaded (17 KB, its own
+    chunk) when the section nears the viewport. It used to sweep 27 seasons' schedules in the
+    browser: ~30 requests, 9 MB, for one sentence. Same precedent and same guard as
+    lambeauHistory (more than a season behind → the section hides). Run both scripts each
+    offseason, plus `scripts/guess-legends.mjs` (rows ending in 'keep' are greats ESPN still
+    lists as active — Rodgers, Crosby, Cobb, Bakhtiari — whose seasons count needs the rerun).
+    The guess game also prints "Yesterday's Packer" (the stored one if the reader played).
   - `PlayoffPicture` — "If the season ended today": seeds 1–7 as wild-card weekend pairs them
     (2v7, 3v6, 4v5, 1 rests), the hunt behind them, one sentence on the Packers vs the cut line.
     Seeds are ESPN's `playoffSeed` (tiebreakers applied — don't re-derive them). Reads App's
