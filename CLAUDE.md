@@ -177,8 +177,11 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
 - `src/components/` — one file per concern (separation of concerns):
   - `Masthead`, `PackersBanner`, `Section`, `TabBar` — chrome. On phones the tab bar drops to
     13px (six tabs), 12px (seven) or 11px (eight, demo only) with 1px side padding, uses each
-    tab's `short` label, and shares the row by label length (`flex: 1 1 auto` — in equal shares
-    a bold "Season" clipped at 320px). Every label must fit whole at 320px; a new tab needs a
+    tab's `short` label. At EVERY width the tabs share the row by label length (`flex: 1 1 auto`
+    — in equal shares a bold "Season" clipped at 320px and "Guess the Packer" ran out of the
+    right edge on a desktop), and each label reserves its bold width with a hidden twin so
+    selecting a tab never shifts the others. Colors and the hover hairline are `.tab` in
+    styles.css (inline color would beat :hover). Every label must fit whole at 320px; a new tab needs a
     `short` of six characters or fewer.
   - `Figures` — the house treatment for a set of headline numbers: a rule-framed strip
     (2px green above, hairline below), values in the serif, labels beneath. Used by `Pulse` and
@@ -398,7 +401,9 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     wild-card games on two lines ran into the venue's specials). And once the Packers' season is
     over (`seasonOver()`), the TV board's BIG panel stops being their last final: it shows the
     playoff game being played or the next one up, their final record on a strip beneath; with
-    no bracket, or after the Super Bowl, the final record at full size.
+    no bracket, or after the Super Bowl, the final record at full size. A live playoff game's
+    round is re-read every 20 s (`fetchPlayoffRound`), the pace of a Packers game. `GamePreview`
+    lists the same Wisconsin ties for the opponent of any upcoming game (one roster read, on open).
   - `ThisDay` reads `src/gamesHistory.js` — every Packers game 1999 → last completed season,
     GENERATED once a year by `scripts/games-history.mjs <season>` and loaded (17 KB, its own
     chunk) when the section nears the viewport. It used to sweep 27 seasons' schedules in the

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { theme } from '../theme.js'
 import { TEAM_ID, TEAM_ABBRS, TEAM_NAMES, DIVISION_NAME, CONFERENCE, SEASON, SPONSORS, WATCH_VENUES } from '../config.js'
-import { fetchFeaturedGame, fetchLiveSummary, liveExtras, fetchStandingsBundle, fetchSeasonGames, fetchPlayoffs } from '../api.js'
+import { fetchFeaturedGame, fetchLiveSummary, liveExtras, fetchStandingsBundle, fetchSeasonGames, fetchPlayoffs, fetchPlayoffRound } from '../api.js'
 import { gamesBack, scoringText, seasonOver } from '../games.js'
 import { conferenceTeams, simulate, openRace, oddsText } from '../playoffSim.js'
 import { howToWatch } from '../calendar.js'
@@ -92,6 +92,18 @@ export default function TvBoard() {
     const id = setInterval(tick, live || playoffLive ? 60000 : 120000)
     return () => { alive = false; clearInterval(id) }
   }, [live, playoffLive])
+
+  // A playoff game on: its round re-read every 20 seconds, the pace of a Packers game (the
+  // shared tick above would leave a live score up to a minute old on a bar's screen).
+  const liveRound = rounds?.find((r) => r.games.some((g) => g.state === 'in'))?.key ?? null
+  useEffect(() => {
+    if (liveRound == null) return
+    let alive = true
+    const id = setInterval(() => {
+      fetchPlayoffRound(liveRound).then((games) => { if (alive) setRounds((rs) => rs && rs.map((r) => (r.key === liveRound ? { ...r, games } : r))) }).catch(() => {})
+    }, LIVE_MS)
+    return () => { alive = false; clearInterval(id) }
+  }, [liveRound])
 
   // The rail turns over on its own; a new Packers score takes the whole screen for six seconds
   // (the first summary after load only sets the baseline, so nothing replays).

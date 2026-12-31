@@ -258,18 +258,22 @@ export function fetchWisconsinTies(teamIds) {
 // conference from the feed's note ("NFC Wild Card Playoffs") and the winner's id. Seeds are NOT
 // in this feed (curatedRank is 99) — the bracket joins the standings' playoffSeed.
 const PLAYOFF_ROUNDS = [[1, 'Wild card', 'Wild card'], [2, 'Divisional', 'Divisional'], [3, 'Conference championships', 'Conf.'], [5, 'Super Bowl', 'Super Bowl']]
+// One playoff round's games, uncached (`week` is a PLAYOFF_ROUNDS key: 1, 2, 3 or 5). The TV
+// board calls it directly every 20 seconds for the round with a game on.
+export async function fetchPlayoffRound(week) {
+  const data = await getJSON(`${SITE}/scoreboard?seasontype=3&week=${week}&dates=${SEASON}`)
+  return (data.events || []).map((e) => {
+    const g = normalizeLeagueGame(e)
+    if (!g) return null
+    const comp = e.competitions[0]
+    const won = comp.competitors.find((c) => c.winner === true)
+    return { ...g, conf: /^(AFC|NFC)/.exec(comp.notes?.[0]?.headline || '')?.[1] || '', winnerId: won ? Number(won.team.id) : null }
+  }).filter(Boolean).sort((a, b) => new Date(a.date) - new Date(b.date))
+}
+
 export function fetchPlayoffs() {
   return cached('playoffs', 60000, async () => {
-    const round = async (week) => {
-      const data = await getJSON(`${SITE}/scoreboard?seasontype=3&week=${week}&dates=${SEASON}`)
-      return (data.events || []).map((e) => {
-        const g = normalizeLeagueGame(e)
-        if (!g) return null
-        const comp = e.competitions[0]
-        const won = comp.competitors.find((c) => c.winner === true)
-        return { ...g, conf: /^(AFC|NFC)/.exec(comp.notes?.[0]?.headline || '')?.[1] || '', winnerId: won ? Number(won.team.id) : null }
-      }).filter(Boolean).sort((a, b) => new Date(a.date) - new Date(b.date))
-    }
+    const round = fetchPlayoffRound
     const first = await round(1)
     if (!first.some((g) => g.home.id > 0 && g.away.id > 0)) return null
     const rest = await Promise.all(PLAYOFF_ROUNDS.slice(1).map(([week]) => round(week)))

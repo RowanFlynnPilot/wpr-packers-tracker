@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { theme } from '../theme.js'
 import { TEAM_ID, TEAM_NAMES, headshot } from '../config.js'
-import { fetchGameSummary, fetchRecentMeetings } from '../api.js'
+import { fetchGameSummary, fetchRecentMeetings, fetchWisconsinTies } from '../api.js'
 import { teamGameLeaders } from '../games.js'
 import { useIsNarrow } from '../useIsNarrow.js'
 import { openPlayerCard } from './PlayerCard.jsx'
@@ -23,6 +23,7 @@ const quiet = { fontFamily: theme.sans, fontSize: 12, color: theme.muted }
 export default function GamePreview({ game, onBoxScore }) {
   const [leaders, setLeaders] = useState(null)   // { me, opp } | 'none'
   const [meetings, setMeetings] = useState(null) // [game…] | 'none'
+  const [ties, setTies] = useState(null)         // the opponent's players with Wisconsin ties
   const narrow = useIsNarrow()
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export default function GamePreview({ game, onBoxScore }) {
     fetchRecentMeetings(game.oppId, MEETINGS)
       .then((m) => { if (alive) setMeetings(m.length ? m : 'none') })
       .catch(() => { if (alive) setMeetings('none') })
+    fetchWisconsinTies([game.oppId]).then((t) => { if (alive) setTies(t[0]?.players || []) }).catch(() => {})
     return () => { alive = false }
   }, [game.id, game.oppId])
 
@@ -145,10 +147,32 @@ export default function GamePreview({ game, onBoxScore }) {
     )
   }
 
+  // The other sideline's Wisconsin ties (same read and rule as "Wisconsin in the playoffs"):
+  // Badgers in red, then anyone from another Wisconsin college or born in the state.
+  const renderTies = () => {
+    if (!ties?.length) return null
+    const how = (p) => [p.college === 'Wisconsin' ? 'Badger' : p.wisCollege ? p.college : null, p.city ? `from ${p.city}` : null].filter(Boolean).join(' · ')
+    return (
+      <div>
+        <div style={{ ...kicker, marginBottom: 6 }}>Wisconsin ties on the {oppName}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: narrow ? '1fr' : '1fr 1fr', columnGap: 24 }}>
+          {ties.map((p) => (
+            <button key={p.id} type="button" className="hover-row" onClick={() => openPlayerCard(p.id)}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, width: '100%', textAlign: 'left', cursor: 'pointer', background: 'transparent', border: 'none', borderTop: `1px solid ${theme.rule}`, padding: '7px 0', minHeight: 24 }}>
+              <span style={{ fontFamily: theme.serif, fontSize: 14, color: theme.ink }}>{p.name} <span style={{ fontFamily: theme.sans, color: theme.muted, fontSize: 11.5 }}>{p.pos}</span></span>
+              <span style={{ fontFamily: theme.sans, fontSize: 11.5, color: p.college === 'Wisconsin' ? theme.red : theme.muted, fontWeight: p.college === 'Wisconsin' ? 700 : 400, textAlign: 'right', flexShrink: 0 }}>{how(p)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   const empty = leaders === 'none' && meetings === 'none'
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {empty ? <div style={quiet}>Nothing to preview for this one yet.</div> : <>{renderLeaders()}{renderMeetings()}</>}
+      {renderTies()}
     </div>
   )
 }

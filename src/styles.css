@@ -73,6 +73,10 @@ body { font-variant-numeric: tabular-nums; }
 .card-hover:hover { transform: translateY(-2px); box-shadow: 0 5px 16px rgba(32, 55, 49, 0.12); }
 .hover-row { transition: background 0.12s ease; }
 .hover-row:hover { background: #faf8f3; }
+/* The tab bar: quiet labels, a hairline on hover, green over a gold bar for the open tab. */
+.tab { background: transparent; border: none; border-bottom: 3px solid transparent; color: #6b6b6b; transition: color 0.15s ease, border-color 0.15s ease; }
+.tab:hover { color: #1a1a1a; border-bottom-color: #d6cfbf; }
+.tab[aria-selected='true'] { color: #203731; border-bottom-color: #ffb612; }
 .link-hover { transition: opacity 0.15s ease; }
 .link-hover:hover { opacity: 0.82; }
 
