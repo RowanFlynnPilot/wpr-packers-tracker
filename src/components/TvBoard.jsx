@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { theme } from '../theme.js'
 import { TEAM_ID, TEAM_ABBRS, TEAM_NAMES, DIVISION_NAME, CONFERENCE, SEASON, SPONSORS, WATCH_VENUES } from '../config.js'
 import { fetchFeaturedGame, fetchLiveSummary, liveExtras, fetchStandingsBundle, fetchSeasonGames, fetchPlayoffs } from '../api.js'
-import { gamesBack, scoringText } from '../games.js'
+import { gamesBack, scoringText, seasonOver } from '../games.js'
 import { conferenceTeams, simulate, openRace, oddsText } from '../playoffSim.js'
 import { howToWatch } from '../calendar.js'
 import { track } from '../analytics.js'
@@ -43,6 +43,7 @@ export default function TvBoard() {
   const [week, setWeek] = useState(null)    // the rooting guide's data
   const [nextUp, setNextUp] = useState(null) // the game after a final
   const [rounds, setRounds] = useState(null) // the NFL playoffs, once the field is set
+  const [season, setSeason] = useState(null) // every Packers game this season
   const [now, setNow] = useState(Date.now())
   const [panel, setPanel] = useState(0)
   const [celebrate, setCelebrate] = useState(null)
@@ -76,19 +77,21 @@ export default function TvBoard() {
   }, [live, game?.id])
   useEffect(() => { if (!live) setExtras(null) }, [live])
 
-  // Standings, the rooting rows and the next game: slow feeds, one shared two-minute tick.
+  // Standings, the rooting rows and the next game: slow feeds, one shared two-minute tick (one
+  // minute while a Packers game or, after their season, a playoff game is on).
+  const playoffLive = !!rounds?.some((r) => r.games.some((g) => g.state === 'in'))
   useEffect(() => {
     let alive = true
     const tick = () => {
       fetchStandingsBundle().then((b) => { if (alive) setBundle(b) }).catch(() => {})
       buildWeek().then((w) => { if (alive) setWeek(w) }).catch(() => {})
-      fetchSeasonGames().then(({ games }) => { if (alive) setNextUp(games.find((g) => g.state === 'pre') || null) }).catch(() => {})
+      fetchSeasonGames().then(({ games }) => { if (alive) { setSeason(games); setNextUp(games.find((g) => g.state === 'pre') || null) } }).catch(() => {})
       fetchPlayoffs().then((r) => { if (alive) setRounds(r) }).catch(() => {})
     }
     tick()
-    const id = setInterval(tick, live ? 60000 : 120000)
+    const id = setInterval(tick, live || playoffLive ? 60000 : 120000)
     return () => { alive = false; clearInterval(id) }
-  }, [live])
+  }, [live, playoffLive])
 
   // The rail turns over on its own; a new Packers score takes the whole screen for six seconds
   // (the first summary after load only sets the baseline, so nothing replays).
@@ -246,6 +249,59 @@ export default function TvBoard() {
       <div style={{ fontFamily: theme.serif, fontSize: U(5.2), color: WHITE, lineHeight: 1 }}>{label}</div>
     </div>
   )
+  // AFTER THE PACKERS' SEASON the big panel stops being their last final (it sat there for a
+  // month): it carries the playoff game being played or the next one up, at the same size, with
+  // their final record on a strip beneath; once the Super Bowl is over, the record alone.
+  const over = !!me && inSeason && seasonOver(season, me)
+  const spot = over && rounds ? (() => {
+    const all = rounds.flatMap((r) => r.games.filter(isSet).map((g) => ({ ...g, round: r.label })))
+    return all.find((g) => g.state === 'in') || all.filter((g) => g.state === 'pre').sort((a, b) => new Date(a.date) - new Date(b.date))[0] || null
+  })() : null
+  const results = over ? season.filter((g) => g.seasonType === 2 && g.state === 'post') : []
+  const overPanel = over && (
+    <>
+      <div style={{ fontFamily: theme.sans, fontSize: U(2.8), fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: spot?.state === 'in' ? theme.gold : DIM, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: U(1.2) }}>
+        {spot?.state === 'in' && <span className="live-dot" style={{ width: U(1.8), height: U(1.8), borderRadius: '50%', background: theme.gold }} />}
+        {spot ? `${spot.state === 'in' ? `Live · ${spot.detail.replace(/ - /g, ' · ')} · ` : 'NFL playoffs · '}${spot.round}` : `The ${SEASON} Packers`}
+      </div>
+      {spot ? (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', columnGap: U(3), margin: `${U(2.6)} 0 ${U(2)}` }}>
+            {team(spot.away.id, TEAM_NAMES[spot.away.id] || spot.away.name)}
+            {spot.state === 'in' ? (
+              <div style={{ fontFamily: theme.serif, fontSize: U(21), lineHeight: 1, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: U(2.4), color: WHITE }}>
+                <span>{spot.away.score}</span><span style={{ fontSize: U(8), color: DIM }}>–</span><span>{spot.home.score}</span>
+              </div>
+            ) : (
+              <div style={{ fontFamily: theme.sans, fontSize: U(3.4), letterSpacing: '0.16em', textTransform: 'uppercase', color: DIM }}>at</div>
+            )}
+            {team(spot.home.id, TEAM_NAMES[spot.home.id] || spot.home.name)}
+          </div>
+          {spot.state === 'pre' && (
+            <>
+              <div style={{ fontFamily: theme.serif, fontSize: U(4.6), color: WHITE }}>
+                {new Date(spot.date).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+              </div>
+              {spot.tv && <div style={{ fontFamily: theme.sans, fontSize: U(2.7), color: DIM, marginTop: U(0.8) }}>{howToWatch(spot.tv)}</div>}
+            </>
+          )}
+          <div style={{ fontFamily: theme.sans, fontSize: U(2.5), color: DIM, marginTop: U(3.4) }}>
+            The Packers finished <span style={{ color: WHITE, fontWeight: 700 }}>{rec(me)}</span>{me.seed ? `, ${ord(me.seed)} in the ${CONFERENCE}` : ''}
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ fontFamily: theme.serif, fontSize: U(24), lineHeight: 1, color: WHITE, margin: `${U(2.4)} 0 ${U(1.6)}` }}>{rec(me)}</div>
+          <div style={{ fontFamily: theme.serif, fontSize: U(4.2), color: WHITE }}>{me.seed ? `Finished ${ord(me.seed)} in the ${CONFERENCE}` : 'Final record'}</div>
+        </>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: U(0.7), marginTop: U(spot ? 1.6 : 3.2) }}>
+        {results.map((g) => (
+          <span key={g.id} style={{ width: U(spot ? 2.6 : 3.4), height: U(spot ? 2.6 : 3.4), borderRadius: U(0.4), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: theme.sans, fontSize: U(spot ? 1.5 : 1.9), fontWeight: 800, background: g.won ? theme.gold : 'rgba(255,255,255,0.14)', color: g.won ? theme.green : DIM }}>{g.tied ? 'T' : g.won ? 'W' : 'L'}</span>
+        ))}
+      </div>
+    </>
+  )
   const kicker = !game ? '' : live ? `Live · ${game.detail.replace(/ - /g, ' · ')}` : final ? `Final${game.ot ? ' · overtime' : ''}` : game.seasonType === 3 ? 'Playoffs' : 'Next game'
   const left = !game ? null : countdown(game, now)
   const k = stakes?.metric
@@ -267,7 +323,7 @@ export default function TvBoard() {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 61fr) minmax(0, 39fr)', gap: U(3), padding: `${U(3)} ${U(4)} ${U(2.4)}`, minHeight: 0 }}>
         {/* The Packers' game */}
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center', minWidth: 0 }}>
-          {game && (
+          {overPanel || (game && (
             <>
               <div style={{ fontFamily: theme.sans, fontSize: U(2.8), fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: live ? theme.gold : DIM, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: U(1.2) }}>
                 {live && <span className="live-dot" style={{ width: U(1.8), height: U(1.8), borderRadius: '50%', background: theme.gold }} />}
@@ -337,7 +393,7 @@ export default function TvBoard() {
                 </div>
               )}
             </>
-          )}
+          ))}
         </div>
 
         {/* The rail */}

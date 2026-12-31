@@ -395,13 +395,20 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     state; teams still playing lead, eliminated ones dim. `fetchWisconsinTies` = one roster read
     per playoff team (14 × ~27 KB gzipped), so it exists only while the bracket does. The TV
     board gets the same bracket as a rail panel (the round being played, ONE line a game — six
-    wild-card games on two lines ran into the venue's specials).
+    wild-card games on two lines ran into the venue's specials). And once the Packers' season is
+    over (`seasonOver()`), the TV board's BIG panel stops being their last final: it shows the
+    playoff game being played or the next one up, their final record on a strip beneath; with
+    no bracket, or after the Super Bowl, the final record at full size.
   - `ThisDay` reads `src/gamesHistory.js` — every Packers game 1999 → last completed season,
     GENERATED once a year by `scripts/games-history.mjs <season>` and loaded (17 KB, its own
     chunk) when the section nears the viewport. It used to sweep 27 seasons' schedules in the
     browser: ~30 requests, 9 MB, for one sentence. Same precedent and same guard as
-    lambeauHistory (more than a season behind → the section hides). Run both scripts each
-    offseason, plus `scripts/guess-legends.mjs` (rows ending in 'keep' are greats ESPN still
+    lambeauHistory (more than a season behind → the section hides). ONE COMMAND runs the yearly
+    rollover: `npm run rollover -- <season just finished>` regenerates the three baked files,
+    then prints a checklist of what is set by hand in config.js (SEASON, KEY_DATES,
+    NEXT_OPPONENTS) and whether each is current; `npm run rollover -- --check` prints the
+    checklist alone. It commits nothing. That covers both history scripts
+    plus `scripts/guess-legends.mjs` (rows ending in 'keep' are greats ESPN still
     lists as active — Rodgers, Crosby, Cobb, Bakhtiari — whose seasons count needs the rerun).
     The guess game also prints "Yesterday's Packer" (the stored one if the reader played).
   - `PlayoffPicture` — "If the season ended today": seeds 1–7 as wild-card weekend pairs them

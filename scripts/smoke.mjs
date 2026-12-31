@@ -116,6 +116,7 @@ async function visits() {
     { name: 'season over: schedule', url: tab('schedule'), view: PHONE, expect: '[role=tabpanel]', mocks: [allFinal, clinch('e')] },
     { name: 'season over: digest', url: 'mini-digest.html?image=1', view: { width: 480, height: 1100 }, expect: '#root > *', mocks: [allFinal, clinch('e'), bracket] },
     { name: 'season over: tv', url: 'tv.html', view: TV, expect: '#root > *', mocks: [allFinal, clinch('e')], fixed: true },
+    { name: 'season over: tv, playoffs on', url: 'tv.html', view: TV, expect: '#root > *', mocks: [allFinal, clinch('e'), bracket], fixed: true },
   ]
 }
 
