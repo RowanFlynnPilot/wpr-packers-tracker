@@ -8,6 +8,7 @@ import Deferred from '../components/Deferred.jsx'
 import Coverage from '../components/Coverage.jsx'
 import SponsorBand from '../components/SponsorBand.jsx'
 import ThisDay from '../components/ThisDay.jsx'
+import GameArchive from '../components/GameArchive.jsx'
 
 // The Schedule tab. The game-day guide leads it — prime placement is the product being sold.
 // (Injuries, roster moves and next season's opponents moved to the Team tab, Dec 2026.)
@@ -21,6 +22,7 @@ export default function ScheduleTab() {
       {WPR_NEWS && <Coverage />}
       <SponsorBand />
       <ThisDay />
+      <Deferred><GameArchive /></Deferred>
     </>
   )
 }

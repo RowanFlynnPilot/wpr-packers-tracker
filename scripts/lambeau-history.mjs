@@ -49,7 +49,12 @@ for (let season = FIRST; season <= LAST; season++) {
       if (c.venue?.fullName && c.venue.fullName !== 'Lambeau Field') continue
       const hour = new Date(e.date).getUTCHours()
       if (new Date(e.date).getUTCMinutes() === 0 && hour >= 4 && hour <= 6) throw new Error(`placeholder kickoff time: ${season} ${e.date}`)
-      rows.push({ date: e.date, opp: Number(opp.team.id), gb: me.score?.value, them: opp.score?.value, post: type === 3 ? 1 : 0 })
+      // ESPN has no score for two Monday-night home games (they come back 0–0): the real ones,
+      // by hand — the same list, with its source, as scripts/games-history.mjs.
+      const fix = { '2000-11-06': [26, 20], '2001-09-25': [37, 0] }[e.date.slice(0, 10)]
+      let gb = me.score?.value, them = opp.score?.value
+      if (gb === 0 && them === 0) { if (!fix) throw new Error(`0–0 final with no hand score: ${e.date}`); [gb, them] = fix }
+      rows.push({ date: e.date, opp: Number(opp.team.id), gb, them, post: type === 3 ? 1 : 0 })
     }
   }
   if (!rows.length) throw new Error(`no home games found for ${season}`)

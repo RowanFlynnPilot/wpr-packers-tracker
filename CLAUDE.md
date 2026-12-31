@@ -180,8 +180,10 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     tab's `short` label. At EVERY width the tabs share the row by label length (`flex: 1 1 auto`
     — in equal shares a bold "Season" clipped at 320px and "Guess the Packer" ran out of the
     right edge on a desktop), and each label reserves its bold width with a hidden twin so
-    selecting a tab never shifts the others. Colors and the hover hairline are `.tab` in
-    styles.css (inline color would beat :hover). Every label must fit whole at 320px; a new tab needs a
+    selecting a tab never shifts the others. The bar is PILLS on a soft track (Rowan's pick over
+    the underline bar, Jan 2027): the open tab a solid green pill with a gold foot — the one
+    place gold sits at the bottom. Colors and hover are `.tab` in styles.css (inline color
+    would beat :hover). Every label must fit whole at 320px; a new tab needs a
     `short` of six characters or fewer.
   - `Figures` — the house treatment for a set of headline numbers: a rule-framed strip
     (2px green above, hairline below), values in the serif, labels beneath. Used by `Pulse` and
@@ -416,6 +418,14 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     plus `scripts/guess-legends.mjs` (rows ending in 'keep' are greats ESPN still
     lists as active — Rodgers, Crosby, Cobb, Bakhtiari — whose seasons count needs the rerun).
     The guess game also prints "Yesterday's Packer" (the stored one if the reader played).
+  - `GameArchive` (Schedule tab, last, `Deferred`) — "Every game since 1999": the same baked file,
+    searchable by opponent, season, wins/losses and playoffs; the record for the slice is written
+    above the list and each row opens its box score (rows carry home/away + the ESPN event id).
+    No request until a box score is opened.
+  - ESPN HAS NO SCORE for seven Monday-night games of 1999–2001 (final, 0–0, in every feed —
+    found Dec 2026 when the archive printed ten ties). Both generators carry the real scores by
+    hand (`MISSING` in games-history.mjs, sourced) and STOP on any other 0–0 final. The cold
+    ledger had counted two of them as 0–0 home games until then.
   - `PlayoffPicture` — "If the season ended today": seeds 1–7 as wild-card weekend pairs them
     (2v7, 3v6, 4v5, 1 rests), the hunt behind them, one sentence on the Packers vs the cut line.
     Seeds are ESPN's `playoffSeed` (tiebreakers applied — don't re-derive them). Reads App's
