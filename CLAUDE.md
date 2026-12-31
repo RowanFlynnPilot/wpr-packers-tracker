@@ -176,8 +176,10 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
   so the host scrolls the widget's top back into view (snippet in README). No-op standalone.
 - `src/components/` — one file per concern (separation of concerns):
   - `Masthead`, `PackersBanner`, `Section`, `TabBar` — chrome. On phones the tab bar drops to
-    13px (six tabs) or 12px (seven) with 1px side padding and uses each tab's `short` label —
-    every label must fit whole at 320px; a new tab needs a `short` of six characters or fewer.
+    13px (six tabs), 12px (seven) or 11px (eight, demo only) with 1px side padding, uses each
+    tab's `short` label, and shares the row by label length (`flex: 1 1 auto` — in equal shares
+    a bold "Season" clipped at 320px). Every label must fit whole at 320px; a new tab needs a
+    `short` of six characters or fewer.
   - `Figures` — the house treatment for a set of headline numbers: a rule-framed strip
     (2px green above, hairline below), values in the serif, labels beneath. Used by `Pulse` and
     `DriveDNA`. It replaced rows of identically bordered tiles — the dashboard default, which
@@ -370,9 +372,22 @@ ESPN NFL API (site.api / sports.core.api / site.web.api .espn.com)
     `NEXT_OPPONENTS` in config.js (the league's rotation, SET BY HAND each year when SEASON is
     bumped; it hides unless its `season` is SEASON + 1) plus the three same-place finishers read
     from the standings (division order = `playoffSeed` order), starred "as it stands" until every
-    team involved has played 17; shown from the last three weeks of the season. Both sit on the
-    Schedule tab in season and move to the Season tab once it is over (`moves`, `next` in
-    SEASON_ORDER; moves stay through the offseason) — never both places at once (`quiet`).
+    team involved has played 17; shown from the last three weeks of the season. Both live on the
+    TEAM tab (id `team`, `src/tabs/TeamTab.jsx`: injury report + roster moves + next opponents,
+    split out of Schedule in Dec 2026 when it reached seven phone screens — the offseason's
+    roster material belongs there, not on Schedule). Once the season is over, and through the
+    offseason, the Season tab carries `TeamDoor` (a slim row with the newest move and a button
+    through) and `OffseasonClock` ("What's next": a countdown to the next date on the league
+    calendar and the dates after it, each addable to a calendar as an all-day event —
+    `KEY_DATES` in config.js, SET BY HAND once a year; past dates drop off, so a stale list
+    hides itself). `clock` and `team` in SEASON_ORDER, 4th and 5th, under the sold venues.
+  - `Deferred` — holds a section back until the reader scrolls near it. Use it for anything
+    below a tab's first screens that costs real reads: the Film room's two season boards (every
+    game's summary — the tab opened with ~10 MB), the defensive leaders, the team profile, the
+    cold ledger. Measured Dec 2026, reads on first open: Film 23 → 5, Season stats 58 → 20,
+    Schedule 12 → 5. Two more rules from the same pass: a leader board reads supporting stats
+    only for the players IT lists (`BOARD_CATS`), and App fetches the three rivals' schedules
+    only on the tabs that draw them (`DRAWS_SCHEDULES`: season, race).
   - The newsletter image has a season-over version (`over` in MiniDigest — same `seasonOver()`
     as the page): the final record + finish + a W/L square per game replace last game / next up,
     then (image only) the playoff round being played and the three latest roster moves. Without

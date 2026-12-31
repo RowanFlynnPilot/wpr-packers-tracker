@@ -53,6 +53,40 @@ function eventLines(g) {
   ]
 }
 
+// The offseason's key dates as ALL-DAY events (config KEY_DATES; a span ends the day after its
+// last day, as the format wants). Returns how many went in.
+export function downloadDates(items) {
+  const day = (d, plus = 0) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + plus)).toISOString().slice(0, 10).replace(/-/g, '')
+  const list = items.filter((k) => k.date)
+  if (!list.length) return 0
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wausau Pilot & Review//Packers tracker//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:NFL offseason dates',
+    ...list.flatMap((k) => [
+      'BEGIN:VEVENT',
+      `UID:nfl-${k.date}-${k.label.toLowerCase().replace(/\W+/g, '-')}@wausaupilotandreview.com`,
+      `DTSTAMP:${stamp(Date.now())}`,
+      `DTSTART;VALUE=DATE:${day(k.date)}`,
+      `DTEND;VALUE=DATE:${day(k.end || k.date, 1)}`,
+      `SUMMARY:${esc(`NFL: ${k.label}`)}`,
+      `DESCRIPTION:${esc([k.note, SPONSORS.header ? `Packers tracker presented by ${SPONSORS.header.name}` : null, `More: ${WPR_EMBED_URL || SITE_URL}`].filter(Boolean).join('\n'))}`,
+      `URL:${WPR_EMBED_URL || SITE_URL}`,
+      'END:VEVENT',
+    ]),
+    'END:VCALENDAR',
+  ]
+  const blob = new Blob([lines.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'nfl-offseason-dates.ics'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  track('Calendar', { scope: 'offseason', games: list.length })
+  return list.length
+}
+
 // The file's text — exported for tests; `games` are normalized games (api.js normalizeEvent).
 export function buildCalendar(games) {
   const lines = [

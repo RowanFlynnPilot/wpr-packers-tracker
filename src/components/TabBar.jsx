@@ -39,11 +39,13 @@ export default function TabBar({ tabs, active, onChange }) {
             onClick={() => onChange(t.id)}
             onKeyDown={onKeyDown}
             style={{
-              flex: 1, minWidth: 0, cursor: 'pointer', background: 'transparent', border: 'none',
+              // On a phone the tabs share the row by the length of their labels, not equally: in
+              // seven equal shares of a 320px screen, "Season" in bold did not fit its 41px.
+              flex: narrow ? '1 1 auto' : 1, minWidth: 0, cursor: 'pointer', background: 'transparent', border: 'none',
               // Six tabs share a ~310px embed: tighter padding and a point off the type keep
               // every label whole (at 14px with 6px padding, "Season" and "Sched." clipped).
               padding: narrow ? '11px 1px' : '10px 6px', marginBottom: -1,
-              fontFamily: theme.sans, fontSize: narrow ? (tabs.length > 6 ? 12 : tabs.length > 5 ? 13 : 14) : 14, fontWeight: on ? 700 : 400, letterSpacing: narrow ? 0 : '0.02em',
+              fontFamily: theme.sans, fontSize: narrow ? (tabs.length > 7 ? 11 : tabs.length > 6 ? 12 : tabs.length > 5 ? 13 : 14) : 14, fontWeight: on ? 700 : 400, letterSpacing: narrow ? 0 : '0.02em',
               color: on ? theme.green : theme.muted,
               borderBottom: `3px solid ${on ? theme.gold : 'transparent'}`,
               textAlign: 'center', whiteSpace: 'nowrap',

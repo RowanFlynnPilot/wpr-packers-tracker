@@ -7,6 +7,25 @@ export const CONFERENCE = 'NFC'
 export const DIVISION_NAME = 'NFC North'
 export const GAMES_IN_SEASON = 17
 
+// The offseason's dates, for the "What's next" clock — SET BY HAND once a year from the NFL's
+// published calendar (nfl.com "important dates", checked against a club's copy, Dec 2026).
+// `date` (and `end` for a span) are calendar days; `when` marks an item the league has not
+// dated yet, listed without a countdown. Times in notes are Central. Past dates drop off on
+// their own, so a stale list hides itself.
+export const KEY_DATES = [
+  { date: '2027-01-16', end: '2027-01-18', label: 'Wild-card weekend' },
+  { date: '2027-01-23', end: '2027-01-24', label: 'Divisional round' },
+  { date: '2027-01-31', label: 'Conference championships' },
+  { date: '2027-02-14', label: 'Super Bowl LXI', note: 'SoFi Stadium, Inglewood, Calif.' },
+  { date: '2027-02-17', label: 'Franchise tag window opens', note: 'closes March 3' },
+  { date: '2027-03-01', end: '2027-03-08', label: 'Scouting combine', note: 'Indianapolis' },
+  { date: '2027-03-09', label: 'Teams may start talking to free agents', note: '11 a.m.' },
+  { date: '2027-03-11', label: 'Free agency opens', note: 'the new league year, 3 p.m.' },
+  { date: '2027-04-29', end: '2027-05-01', label: 'NFL draft', note: 'Washington, D.C.' },
+  { when: 'May', label: 'Schedule release', note: 'date not announced' },
+  { when: 'Late July', label: 'Training camp opens', note: 'date not announced' },
+]
+
 // NEXT season's opponents, from the NFL's scheduling rotation — SET BY HAND once a year, when
 // SEASON is bumped (the section hides itself unless `season` is SEASON + 1). `home` / `away`
 // are the fourteen fixed years ahead: the division home and away, one whole NFC division, one

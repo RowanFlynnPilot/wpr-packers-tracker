@@ -85,7 +85,7 @@ async function visits() {
   const afterFinal = await lastFinal()
   return [
     // The season as it stands, every tab, at the embed's phone width.
-    ...['', 'race', 'schedule', 'leaders', 'film', 'guess'].map((t) => ({ name: `tab:${t || 'season'}`, url: tab(t), view: PHONE, expect: '[role=tabpanel]' })),
+    ...['', 'race', 'schedule', 'team', 'leaders', 'film', 'guess'].map((t) => ({ name: `tab:${t || 'season'}`, url: tab(t), view: PHONE, expect: '[role=tabpanel]' })),
     { name: 'tab:season (desktop)', url: '', view: DESK, expect: '[role=tabpanel]' },
     { name: 'tab:race (desktop)', url: tab('race'), view: DESK, expect: '[role=tabpanel]' },
     { name: 'demo', url: '?demo', view: PHONE, expect: '[role=tabpanel]' },

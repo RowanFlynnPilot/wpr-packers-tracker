@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, Suspense } from 'react'
+import { useEffect, useState, useCallback, useRef, Suspense } from 'react'
 import { theme } from './theme.js'
 import { SPONSOR_DISCLAIMER, TEAM_ID, SEASON, SPONSOR_INQUIRY, WPR_BADGE, PICKEM_TAB, DIVISION_NAME } from './config.js'
 import { fetchStandingsBundle, fetchDivisionSchedules, fetchSeasonGames } from './api.js'
@@ -24,8 +24,8 @@ import InjuryReport from './components/InjuryReport.jsx'
 import WhereToWatch from './components/WhereToWatch.jsx'
 import RaceDoor from './components/RaceDoor.jsx'
 import GuessPromo from './components/GuessPromo.jsx'
-import Transactions from './components/Transactions.jsx'
-import NextOpponents from './components/NextOpponents.jsx'
+import OffseasonClock from './components/OffseasonClock.jsx'
+import TeamDoor from './components/TeamDoor.jsx'
 import { Loading } from './components/Status.jsx'
 import { lazyTab } from './lazyTab.js'
 
@@ -33,6 +33,7 @@ import { lazyTab } from './lazyTab.js'
 // what almost every reader sees, and it no longer carries the other five tabs' JavaScript.
 const RaceTab = lazyTab(() => import('./tabs/RaceTab.jsx'))
 const ScheduleTab = lazyTab(() => import('./tabs/ScheduleTab.jsx'))
+const TeamTab = lazyTab(() => import('./tabs/TeamTab.jsx'))
 const LeadersTab = lazyTab(() => import('./tabs/LeadersTab.jsx'))
 const FilmTab = lazyTab(() => import('./tabs/FilmTab.jsx'))
 const GuessGame = lazyTab(() => import('./components/GuessGame.jsx'))
@@ -48,6 +49,9 @@ const TABS = [
   // ten phone screens. `?tab=race` is also where a shared "Pick your path" link lands.
   { id: 'race', label: 'Playoff race', short: 'Race' },
   { id: 'schedule', label: 'Schedule', short: 'Sched.' },
+  // Injuries, roster moves, next season's opponents (Dec 2026 — Schedule had reached seven
+  // phone screens). The offseason's roster material belongs here too.
+  { id: 'team', label: 'Team' },
   // Label follows the house sentence case ("Film room"); the id stays `leaders` so the
   // Plausible Tab events and panel ids keep their history. `short` labels keep five tabs
   // legible on phones (TabBar swaps them in below the narrow breakpoint).
@@ -75,13 +79,14 @@ const visibleTabs = () => {
 // The hero, the lede and the sold game-day venues hold the top three spots in every phase, so
 // a sponsor's placement never slides around under it. `door` is the row through to the Playoff
 // race tab, `game` the row through to the daily game.
+const DRAWS_SCHEDULES = ['season', 'race']
 const SEASON_ORDER = {
-  offseason: ['hero', 'story', 'watch', 'moves', 'game', 'matchup', 'standings', 'preseason'],
+  offseason: ['hero', 'story', 'watch', 'clock', 'team', 'game', 'matchup', 'standings', 'preseason'],
   week: ['hero', 'story', 'watch', 'game', 'standings', 'door', 'matchup'],
   gameday: ['hero', 'story', 'watch', 'matchup', 'injuries', 'standings', 'door', 'game'],
   live: ['hero', 'story', 'watch', 'door', 'standings', 'matchup', 'game'],
   // The season is over (seasonOver in games.js): the year in review stands where the game was.
-  done: ['review', 'story', 'watch', 'moves', 'next', 'standings', 'door', 'game'],
+  done: ['review', 'story', 'watch', 'clock', 'team', 'standings', 'door', 'game'],
 }
 const GAMEDAY_MS = 48 * 3600 * 1000
 
@@ -131,6 +136,11 @@ export default function App() {
     return q.has('path') ? 'race' : 'season' // a shared "Pick your path" link opens on its tab
   })
 
+  // The three rivals' schedules (~300 KB each) feed the form strips and the race chart only, so
+  // they load on the two tabs that draw them — every other tab opened with a megabyte it never used.
+  const tabRef = useRef(tab)
+  tabRef.current = tab
+
   // Refresh on a gentle interval (and on tab focus) so the whole page — not just the hero — stays live.
   const load = useCallback(() => {
     const flag = (key, v) => setErrors((e) => (e[key] === v ? e : { ...e, [key]: v }))
@@ -139,6 +149,7 @@ export default function App() {
         setBundle(b)
         setUpdatedAt(Date.now())
         flag('standings', false)
+        if (!DRAWS_SCHEDULES.includes(tabRef.current)) return null
         // Schedules get their own failure flag — a race-chart problem shouldn't read as a
         // standings problem (and vice versa its skeleton should resolve to an error state).
         return fetchDivisionSchedules(b.season)
@@ -162,6 +173,12 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisible)
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
   }, [load])
+
+  // Arriving on a tab that draws the division schedules without them yet: fetch now.
+  useEffect(() => {
+    if (DRAWS_SCHEDULES.includes(tab) && !schedules && bundle) load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a tab change asks
+  }, [tab])
 
   const changeTab = (id) => {
     if (id === tab) return // re-clicking the active tab is not a tab view
@@ -204,11 +221,11 @@ export default function App() {
       </Section>
     ),
     preseason: <PreseasonSlate key="preseason" />,
-    // What still changes once the games stop: the roster moves and next year's opponents. Both
-    // wait for the first reads, so they never flash on a page that is still finding its phase
-    // (which starts out as 'offseason'). In season they live on the Schedule tab instead.
-    moves: bundle && teamGames && <Transactions key="moves" />,
-    next: <NextOpponents key="next" bundle={bundle} />,
+    // What still moves once the games stop: the league calendar's next date, and the door to
+    // the Team tab carrying the newest roster move. Both wait for the first reads, so they never
+    // flash on a page that is still finding its phase (which starts out as 'offseason').
+    clock: bundle && teamGames && <OffseasonClock key="clock" />,
+    team: bundle && teamGames && <TeamDoor key="team" onOpen={() => changeTab('team')} />,
     // The door to the daily game: high on quiet days, out of the way on game day.
     game: <GuessPromo key="game" onPlay={() => changeTab('guess')} />,
     door: <RaceDoor key="door" bundle={bundle} onOpen={() => changeTab('race')} />,
@@ -261,7 +278,8 @@ export default function App() {
               <RaceTab bundle={bundle} schedules={schedules} raceSeason={raceSeason} schedulesError={errors.schedules} live={phase === 'live'} />
             </div>
           )}
-          {tab === 'schedule' && <div role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule"><ScheduleTab bundle={bundle} quiet={phase === 'done' || phase === 'offseason'} /></div>}
+          {tab === 'schedule' && <div role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule"><ScheduleTab /></div>}
+          {tab === 'team' && <div role="tabpanel" id="panel-team" aria-labelledby="tab-team"><TeamTab bundle={bundle} /></div>}
           {tab === 'leaders' && <div role="tabpanel" id="panel-leaders" aria-labelledby="tab-leaders"><LeadersTab /></div>}
           {tab === 'film' && <div role="tabpanel" id="panel-film" aria-labelledby="tab-film"><FilmTab /></div>}
           {tab === 'guess' && <div role="tabpanel" id="panel-guess" aria-labelledby="tab-guess"><GuessGame /></div>}

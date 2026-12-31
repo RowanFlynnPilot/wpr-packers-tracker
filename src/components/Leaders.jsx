@@ -137,6 +137,11 @@ function LeaderTable({ title, rows, league, seasonStats, picks, cat }) {
 }
 
 // `side` selects which unit to show: 'offense' or 'defense'.
+const BOARD_CATS = {
+  offense: ['passingLeader', 'passingYards', 'rushingYards', 'receivingYards'],
+  defense: ['totalTackles', 'sacks', 'interceptions'],
+}
+
 export default function Leaders({ side }) {
   const [data, setData] = useState(null)
   const [league, setLeague] = useState(null)
@@ -154,10 +159,12 @@ export default function Leaders({ side }) {
   useEffect(() => {
     if (!data) return
     let alive = true
-    const ids = [...new Set(Object.values(data.categories).flat().map((l) => l.id).filter(Boolean))]
+    // Only the players THIS board lists: it used to read every category's five on both sides
+    // of the ball (45 reads to open the tab, most for rows nobody was shown).
+    const ids = [...new Set(BOARD_CATS[side].flatMap((cat) => (data.categories[cat] || []).filter((l) => l.value > 0).slice(0, 5)).map((l) => l.id).filter(Boolean))]
     fetchAthleteSeasonStatsMany(ids, data.season).then((map) => { if (alive) setSeasonStats(map) }).catch(() => {})
     return () => { alive = false }
-  }, [data])
+  }, [data, side])
 
   if (error) return <ErrorState />
   if (!data) return <Loading />
